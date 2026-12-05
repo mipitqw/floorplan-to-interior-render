@@ -240,6 +240,24 @@ def prepare_image(path, max_side=2048, quality=88):
 
 # ---------------------------------------------------------------- 校验
 
+def insert_struct(prompt, struct):
+    """把结构锚句插到首句之后。
+
+    位置讲究：首句必须是「画面类型 + 机位」，那是构图的地基，不能被顶掉；
+    结构锚句紧跟其后——越靠前权重越高，模型才当硬约束而不是参考。
+    来自 structure_brief.py 产出的 struct 字段。
+    """
+    s = (struct or "").strip()
+    if not s:
+        return prompt
+    if not s.endswith(("。", "！", "；")):
+        s += "。"
+    i = prompt.find("。")
+    if i < 0:
+        return s + prompt
+    return prompt[:i + 1] + s + prompt[i + 1:]
+
+
 def check_prompt(prompt):
     if not prompt or not prompt.strip():
         raise ValueError("prompt 为空")
@@ -511,9 +529,10 @@ def load_manifest(path):
         imgs = []
         for it in j.get("images", []):
             imgs.append(refs[it] if it in refs else resolve(it))
-        jobs.append({"id": j["id"], "prompt": j["prompt"], "images": imgs,
+        jobs.append({"id": j["id"], "prompt": insert_struct(j["prompt"], j.get("struct")),
+                     "images": imgs,
                      "size": j.get("size"), "model": j.get("model"),
-                     "pano": bool(j.get("pano"))})
+                     "pano": bool(j.get("pano")), "struct": j.get("struct")})
     if not jobs:
         die("清单里没有 jobs")
     return m, jobs
@@ -530,6 +549,8 @@ def main():
     g.add_argument("--prompt", help="提示词")
     g.add_argument("--prompt-file", help="从文件读提示词（推荐，免转义）")
     g.add_argument("--image", action="append", default=[], help="参考图，可重复")
+    g.add_argument("--struct", metavar="SENTENCE",
+                   help="结构锚句（structure_brief.py 产出），自动插到首句之后")
     g.add_argument("--manifest", help="批量清单 JSON")
     g.add_argument("--only", help="批量时只跑指定 id（逗号分隔）")
 
@@ -683,8 +704,9 @@ def main():
         die("需要 --prompt / --prompt-file / --manifest 之一")
 
     out_path = Path(a.out) if a.out else Path("out") / (time.strftime("render_%H%M%S") + ".png")
+    prompt = insert_struct(prompt, a.struct)
     job = {"id": Path(out_path).stem, "prompt": prompt, "images": a.image,
-           "size": a.size, "model": a.model}
+           "size": a.size, "model": a.model, "struct": a.struct}
 
     if a.validate_only:
         n = check_prompt(prompt)

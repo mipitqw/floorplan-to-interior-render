@@ -66,6 +66,8 @@ def main():
     ap.add_argument("--rooms-file", help="房间数组 JSON 文件")
     ap.add_argument("--title", default="", help="图例标题（如 3室2厅2卫 128㎡）")
     ap.add_argument("--no-legend", action="store_true", help="不画右侧图例")
+    ap.add_argument("--emit-rooms", metavar="JSON",
+                    help="把带 w/h 的房间框写成 rooms.json（供结构卡与全景打包复用）")
     a = ap.parse_args()
 
     raw = a.rooms
@@ -77,6 +79,7 @@ def main():
     rooms = data["rooms"] if isinstance(data, dict) else data
     if not rooms:
         sys.exit("✗ rooms 为空")
+    geo = []
 
     src = Path(a.src)
     if not src.exists():
@@ -95,6 +98,15 @@ def main():
         x = float(it.get("x", 0.5)) * W
         y = float(it.get("y", 0.5)) * H
         col = tuple(it.get("color", RED))
+        rw, rh = it.get("w"), it.get("h")
+        if rw is not None and rh is not None:
+            # 给了宽高：x/y 当中心点，画出房间框（结构卡与全景打包都用这个框）
+            rw, rh = float(rw), float(rh)
+            draw.rectangle([x - rw * W / 2, y - rh * H / 2, x + rw * W / 2, y + rh * H / 2],
+                           outline=col, width=max(2, r // 6))
+            geo.append({"name": it.get("name", ""),
+                        "x": round(x / W - rw / 2, 4), "y": round(y / H - rh / 2, 4),
+                        "w": round(rw, 4), "h": round(rh, 4)})
         draw.ellipse([x - r, y - r, x + r, y + r], fill=col, outline=(255, 255, 255), width=max(2, r // 7))
         tw, th = text_size(draw, no, f_no)
         draw.text((x - tw / 2, y - th / 2 - r * 0.18), no, font=f_no, fill=(255, 255, 255))
@@ -138,6 +150,17 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     im.save(out)
     print(f"✓ {out}  （{len(rooms)} 个编号，{im.size[0]}x{im.size[1]}）")
+
+    if a.emit_rooms:
+        if not geo:
+            print("! 没有房间带 w/h，跳过 --emit-rooms（结构卡算不了比例）")
+        else:
+            gp = Path(a.emit_rooms)
+            gp.parent.mkdir(parents=True, exist_ok=True)
+            gp.write_text(json.dumps(geo, ensure_ascii=False, indent=2), encoding="utf-8")
+            miss = len(rooms) - len(geo)
+            print(f"✓ {gp}  （{len(geo)} 个房间框" +
+                  (f"，{miss} 个没给 w/h 未写入）" if miss else "）"))
 
 
 if __name__ == "__main__":
