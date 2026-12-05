@@ -8,7 +8,7 @@ description_en: "Approval-gated pipeline: floorplan → 3D bird's-eye → per-ro
 category: design
 agent_created: true
 allowed-tools: Read,Write,Edit,Bash,Glob,Grep,ViewImage,present_files,AskUserQuestion
-version: 1.6.0
+version: 1.7.0
 ---
 
 # 户型图生装修效果图
@@ -53,6 +53,8 @@ version: 1.6.0
     **不保证**几何严格正确、不保证接缝落在哪、不保证同一面墙只出现一次。
     出完必须跑 `build_pano_tour.py --check-only` 自检 + 人眼拖一圈；
     接缝不合格就重出或改平面单图，**别硬塞给客户当 360° 用**。详见 `references/panorama.md`。
+    **导航底图一律用鸟瞰图**（`--bird`，不是平面图）：出过多版就都传，第一张默认选中，
+    由用户确认"用哪一版"后再打包；房间坐标按选定的那张鸟瞰图量。
 
 
 ## 推送纪律（第 12 条铁律 · v1.2 新增）
@@ -657,6 +659,15 @@ python ~/.workbuddy/skills/floorplan-to-interior-render/scripts/seedream.py \
 
 ### 3.5.5 自检 → 打包 → 推送（三步都不能省）
 
+**⓪ 先定导航底图（必做，别跳过）**
+
+看房页右下角的小地图用**鸟瞰图**，不用平面图。如果节点 2 出过多个鸟瞰版本：
+
+- 让用户挑一版（"哪版房间位置最准、家具摆位最贴合"），**不要自己默认用最新的那张**。
+- 只有一版就直接用，但仍要提一句"导航底图用鸟瞰图 A"。
+- 选定的那张同时决定 `rooms.json` 的坐标基准——**换底图就要重新量坐标**。
+- 打包时用 `--bird` 指向它；多版都传时第一张默认选中，编辑页可切换，成品固定用第一张。
+
 **① 自检**（出完立刻跑，别等打包）：
 
 ```bash
@@ -673,13 +684,19 @@ python ~/.workbuddy/skills/floorplan-to-interior-render/scripts/build_pano_tour.
 python ~/.workbuddy/skills/floorplan-to-interior-render/scripts/build_pano_tour.py \
   --dir 05_全景 --out 05_全景/全景看房.html \
   --title "<项目名> · <风格> · 全景" \
+  --bird 02_鸟瞰/01_鸟瞰.png \
   --plan 00_原图/plan.png --rooms 05_全景/rooms.json
 ```
+
+**导航底图用鸟瞰图**（不是平面图）：`--bird` 指向 `02_鸟瞰/` 里**你验收通过的那一版**。
+出过多个版本就多传几次 `--bird`，第一张默认作导航底图，编辑页可点缩略图切换，成品固定用选定的那版。
+鸟瞰图做导航的好处是客户一眼就能对上"我现在在哪个位置"，比平面图直观。
+`--plan` 可以同时传，作为备选；两者共用同一套归一化坐标，所以**框选要按最终选定的那张量**。
 
 脚本会自动把首尾各 1.5% 的接缝做渐变融合（断口消失），图片全部内嵌，
 产出**一个可以微信直接发的 HTML**。
 
-`rooms.json` 从节点 1 的标注坐标直接改过来：
+`rooms.json` 从节点 1 的标注坐标直接改过来（坐标相对选定的底图）：
 
 ```json
 [
@@ -765,6 +782,6 @@ present_files(files=[
 | `templates/rooms.manifest.json` | 批量出图的清单样板（8 个房间，提示词已写到 250~290 字，可直接改用） |
 | `scripts/analyze_ref.py` | **有参考图必用**。抽主色 → 按 631 分角色 → 出调色板图 + Markdown 表 |
 | `scripts/contact_sheet.py` | **交付前必用**。把一组图拼成带标签的总览，`--dir` 可重复传多个目录 |
-| `scripts/build_pano_tour.py` | **出全景必用**。接缝自检 + 融合，打包成单文件离线看房页 |
-| `assets/pano-viewer.html` | 看房页模板（WebGL 等距柱状渲染，零依赖，别改） |
+| `scripts/build_pano_tour.py` | **出全景必用**。接缝自检 + 融合，打包成单文件离线看房页；`--bird` 传鸟瞰图作导航底图 |
+| `assets/pano-viewer.html` | 看房页模板（WebGL 等距柱状渲染 + 玻璃拟态 UI，零依赖）。改模板要同步工作区副本 `全景看房/全景看房.html` |
 | `templates/pano.manifest.json` | 全景批量清单样板（带 `"pano": true` 标记） |

@@ -8,30 +8,80 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 :root{
-  --bg:#f4f6fa; --panel:#fff; --line:#e3e8f0; --text:#1f2937; --muted:#6b7280;
-  --accent:#2563eb; --accent-soft:#e8efff; --danger:#dc2626; --ok:#059669;
+  /* 玻璃化设计令牌 */
+  --glass:rgba(255,255,255,.52);
+  --glass-soft:rgba(255,255,255,.34);
+  --glass-strong:rgba(255,255,255,.72);
+  --glass-line:rgba(255,255,255,.72);
+  --glass-line-soft:rgba(255,255,255,.45);
+  --glass-blur:blur(22px) saturate(180%);
+  --glass-blur-sm:blur(12px) saturate(160%);
+  --shadow:0 10px 34px rgba(28,42,80,.13);
+  --shadow-sm:0 4px 14px rgba(28,42,80,.09);
+  --hi:inset 0 1px 0 rgba(255,255,255,.92);
+  --hi-dark:inset 0 1px 0 rgba(255,255,255,.16);
+
+  --text:#17212f; --muted:#5f7085;
+  --accent:#2f6bff; --accent-2:#7c5cff; --accent-soft:rgba(47,107,255,.12);
+  --danger:#e0384f; --ok:#0b9b6d;
+  --line:rgba(23,33,47,.10);
+  --radius:18px; --radius-sm:12px;
+  --dark-glass:rgba(11,18,32,.42);
+  --dark-line:rgba(255,255,255,.20);
 }
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+body{
+  margin:0;color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+  background:
+    radial-gradient(1200px 720px at 6% -8%, #cfe0ff 0%, rgba(207,224,255,0) 62%),
+    radial-gradient(900px 620px at 98% 6%, #ffe1f1 0%, rgba(255,225,241,0) 58%),
+    radial-gradient(1100px 820px at 46% 112%, #d6f6ec 0%, rgba(214,246,236,0) 62%),
+    radial-gradient(760px 560px at 78% 62%, #e8e2ff 0%, rgba(232,226,255,0) 60%),
+    #edf1f8;
+  background-attachment:fixed;
+}
 button,input,select{font:inherit}
-button{border:1px solid var(--line);background:#fff;color:var(--text);border-radius:8px;padding:7px 13px;cursor:pointer;transition:.15s;white-space:nowrap}
-button:hover{border-color:#b9c6d8;background:#f8faff}
-button:active{transform:translateY(1px)}
-button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
-button.primary:hover{background:#1d4fd7}
-button.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+button{
+  border:1px solid var(--glass-line);background:rgba(255,255,255,.58);color:var(--text);
+  border-radius:var(--radius-sm);padding:7px 13px;cursor:pointer;transition:transform .15s,box-shadow .2s,background .2s,border-color .2s;
+  white-space:nowrap;box-shadow:var(--shadow-sm),var(--hi);
+  -webkit-backdrop-filter:var(--glass-blur-sm);backdrop-filter:var(--glass-blur-sm);
+}
+button:hover{background:rgba(255,255,255,.8);border-color:#fff;box-shadow:0 6px 18px rgba(28,42,80,.13),var(--hi)}
+button:active{transform:translateY(1px) scale(.995)}
+button.primary{
+  background:linear-gradient(135deg,#4a7bff,#7c5cff);color:#fff;border-color:rgba(255,255,255,.42);
+  box-shadow:0 8px 22px rgba(74,123,255,.34),inset 0 1px 0 rgba(255,255,255,.45);
+}
+button.primary:hover{background:linear-gradient(135deg,#3d6ff7,#6d4dff);box-shadow:0 10px 28px rgba(74,123,255,.42),inset 0 1px 0 rgba(255,255,255,.5)}
+button.ghost{border-color:transparent;background:transparent;color:var(--muted);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+button.ghost:hover{background:rgba(255,255,255,.5);border-color:var(--glass-line-soft);color:var(--text)}
 button.danger{color:var(--danger)}
-button.on{background:var(--accent-soft);color:var(--accent);border-color:#bcd0ff;font-weight:600}
+button.on{
+  background:linear-gradient(135deg,rgba(74,123,255,.92),rgba(124,92,255,.92));color:#fff;border-color:rgba(255,255,255,.4);
+  font-weight:600;box-shadow:0 6px 18px rgba(74,123,255,.3),inset 0 1px 0 rgba(255,255,255,.4);
+}
 button:disabled{opacity:.45;cursor:not-allowed}
-input[type=text],select{border:1px solid var(--line);border-radius:7px;padding:6px 8px;background:#fff;color:var(--text);min-width:0}
+input[type=text],select{
+  border:1px solid var(--glass-line-soft);border-radius:10px;padding:6px 9px;color:var(--text);min-width:0;
+  background:rgba(255,255,255,.62);box-shadow:inset 0 1px 2px rgba(28,42,80,.05);
+  -webkit-backdrop-filter:var(--glass-blur-sm);backdrop-filter:var(--glass-blur-sm);
+}
+input[type=text]:focus,select:focus{outline:none;border-color:rgba(47,107,255,.55);box-shadow:0 0 0 3px rgba(47,107,255,.16)}
 input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px;cursor:pointer}
 
-.topbar{height:58px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:0 18px;position:sticky;top:0;z-index:30}
+.topbar{
+  height:58px;display:flex;align-items:center;gap:16px;padding:0 18px;position:sticky;top:0;z-index:30;
+  background:rgba(255,255,255,.46);border-bottom:1px solid var(--glass-line);
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+  box-shadow:0 1px 0 rgba(255,255,255,.7),0 8px 26px rgba(28,42,80,.07);
+}
 .brand{font-weight:700;font-size:16px;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
-.brand .sub{font-weight:400;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:2px 8px}
-.tabs{display:flex;background:#eef2f8;border-radius:9px;padding:3px;gap:2px}
-.tab{border:0;background:transparent;padding:6px 18px;border-radius:7px}
-.tab.active{background:#fff;box-shadow:0 1px 4px #0002;color:var(--accent);font-weight:600}
+.brand .sub{font-weight:400;font-size:11px;color:var(--muted);border:1px solid var(--glass-line-soft);border-radius:20px;padding:2px 8px;background:rgba(255,255,255,.5)}
+.tabs{display:flex;background:rgba(255,255,255,.38);border:1px solid var(--glass-line-soft);border-radius:12px;padding:3px;gap:2px;box-shadow:inset 0 1px 2px rgba(28,42,80,.06)}
+.tab{border:0;background:transparent;padding:6px 18px;border-radius:9px;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.tab:hover{background:rgba(255,255,255,.45);box-shadow:none}
+.tab.active{background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(28,42,80,.12),var(--hi);color:var(--accent);font-weight:600}
 .actions{margin-left:auto;display:flex;gap:8px;align-items:center}
 
 .view{display:none}
@@ -41,98 +91,164 @@ body.embedded .topbar{display:none}
 body.embedded #viewView{height:100vh}
 
 #editView{grid-template-columns:minmax(340px,400px) 1fr;gap:14px;padding:14px;height:calc(100vh - 58px);overflow:hidden}
-.left-panel{overflow-y:auto;padding-right:4px;display:flex;flex-direction:column;gap:12px}
+.left-panel{overflow-y:auto;padding:2px 6px 2px 2px;display:flex;flex-direction:column;gap:12px}
 .right-panel{min-width:0;display:flex;flex-direction:column;height:100%}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:0 1px 2px #00000008}
-.card-title{display:flex;align-items:center;gap:8px;font-weight:700;margin-bottom:11px;font-size:13px;color:#374151}
-.card-title .step{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:11px}
+.card{
+  background:var(--glass);border:1px solid var(--glass-line);border-radius:var(--radius);padding:14px;
+  box-shadow:var(--shadow),var(--hi);
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+}
+.card-title{display:flex;align-items:center;gap:8px;font-weight:700;margin-bottom:11px;font-size:13px;color:#243247}
+.card-title .step{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;border-radius:50%;
+  background:linear-gradient(135deg,#4a7bff,#7c5cff);color:#fff;font-size:11px;box-shadow:0 3px 9px rgba(74,123,255,.34)}
 .card-title .spacer{flex:1}
 .hint{font-size:12px;color:var(--muted);margin:8px 0 0;line-height:1.6}
-.hint b{color:#374151}
+.hint b{color:#243247}
 
-.dropzone{border:2px dashed #cbd5e1;border-radius:10px;padding:18px;text-align:center;color:var(--muted);cursor:pointer;background:#fafcff;transition:.15s}
-.dropzone:hover{border-color:var(--accent);background:#f2f7ff}
+.dropzone{
+  border:2px dashed rgba(47,107,255,.35);border-radius:14px;padding:18px;text-align:center;color:var(--muted);cursor:pointer;
+  background:rgba(255,255,255,.42);transition:.18s;
+  -webkit-backdrop-filter:var(--glass-blur-sm);backdrop-filter:var(--glass-blur-sm);
+}
+.dropzone:hover{border-color:var(--accent);background:rgba(255,255,255,.72);box-shadow:0 6px 20px rgba(47,107,255,.14)}
 .dropzone strong{display:block;color:var(--text);margin-bottom:3px}
-.floor-wrap{position:relative;width:100%;margin-top:10px;border-radius:8px;overflow:hidden;background:#eef1f6;border:1px solid var(--line);touch-action:none;user-select:none}
+.floor-wrap{position:relative;width:100%;margin-top:10px;border-radius:12px;overflow:hidden;background:rgba(255,255,255,.4);
+  border:1px solid var(--glass-line-soft);box-shadow:var(--shadow-sm);touch-action:none;user-select:none}
 .floor-wrap img{display:block;width:100%;height:auto}
 #roomLayer{position:absolute;inset:0}
-.room{position:absolute;border:2px solid #2563eb;display:flex;align-items:flex-start;justify-content:center;cursor:move;transition:box-shadow .15s}
-.room.sel{box-shadow:0 0 0 2px #fff inset,0 0 0 4px #2563eb55;z-index:2}
-.room .room-label{font-size:11px;font-weight:700;color:#111827;background:#ffffffdd;border-radius:4px;padding:1px 5px;margin-top:3px;white-space:nowrap;pointer-events:none;max-width:95%;overflow:hidden;text-overflow:ellipsis}
-.room .room-h{position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;background:#fff;border:2px solid var(--accent);border-radius:3px;cursor:nwse-resize;display:none}
+.room{
+  position:absolute;border:2px solid #2563eb;display:flex;align-items:flex-start;justify-content:center;cursor:move;
+  transition:box-shadow .15s;border-radius:5px;
+  box-shadow:0 0 0 1px rgba(255,255,255,.65),0 2px 10px rgba(0,0,0,.18);
+}
+.room.sel{box-shadow:0 0 0 2px #fff inset,0 0 0 4px rgba(37,99,235,.45),0 4px 16px rgba(0,0,0,.25);z-index:2}
+.room .room-label{font-size:11px;font-weight:700;color:#111827;background:rgba(255,255,255,.9);border-radius:5px;padding:1px 6px;margin-top:3px;
+  white-space:nowrap;pointer-events:none;max-width:95%;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 4px rgba(0,0,0,.18)}
+.room .room-h{position:absolute;right:-7px;bottom:-7px;width:15px;height:15px;background:#fff;border:2px solid var(--accent);border-radius:4px;cursor:nwse-resize;display:none;box-shadow:0 2px 6px rgba(0,0,0,.28)}
 .room.sel .room-h{display:block}
 body.tool-draw .room{pointer-events:none}
-.temp-room{position:absolute;border:2px dashed var(--accent);background:#2563eb1f;pointer-events:none;z-index:5}
+.temp-room{position:absolute;border:2px dashed var(--accent);background:rgba(47,107,255,.14);border-radius:5px;pointer-events:none;z-index:5}
 .toolrow{display:flex;gap:7px;margin-top:10px;flex-wrap:wrap}
 
-.room-row{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--line);border-radius:8px;margin-bottom:7px;background:#fff}
-.room-row.sel{border-color:var(--accent);background:#f6f9ff}
-.swatch{width:12px;height:12px;border-radius:3px;flex:none}
-.room-row input[type=text]{flex:1;min-width:60px;border-color:transparent;background:transparent;font-weight:600}
-.room-row input[type=text]:hover,.room-row input[type=text]:focus{border-color:var(--line);background:#fff}
-.badge{font-size:11px;padding:2px 7px;border-radius:20px;white-space:nowrap}
-.badge.ok{background:#e7f7f0;color:var(--ok)}
-.badge.no{background:#f1f3f6;color:#9ca3af}
-.icon-btn{padding:4px 8px;font-size:12px;color:var(--muted);border-color:transparent}
-.icon-btn:hover{color:var(--accent);border-color:var(--line)}
-.link-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:7px;background:#f8fafc;margin-bottom:5px;font-size:13px}
+/* 底图候选条 */
+.base-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin-top:10px}
+.base-strip:empty{display:none}
+.base-thumb{
+  position:relative;border-radius:12px;overflow:hidden;border:2px solid transparent;cursor:pointer;
+  background:rgba(255,255,255,.55);box-shadow:var(--shadow-sm);transition:.16s;
+}
+.base-thumb:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(28,42,80,.16)}
+.base-thumb img{display:block;width:100%;height:56px;object-fit:cover}
+.base-thumb.active{border-color:#f0a020;box-shadow:0 0 0 3px rgba(240,160,32,.26),var(--shadow-sm)}
+.base-thumb .bt-badge{position:absolute;left:4px;top:4px;font-size:9px;font-weight:700;color:#fff;background:rgba(12,20,36,.6);
+  border-radius:20px;padding:1px 6px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.base-thumb.active .bt-badge{background:linear-gradient(135deg,#f0a020,#f5c05a)}
+.base-thumb .bt-name{display:block;font-size:10px;line-height:1.35;padding:3px 5px 4px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(255,255,255,.6)}
+.base-thumb .bt-del{position:absolute;right:3px;top:3px;width:18px;height:18px;padding:0;line-height:1;font-size:13px;border-radius:50%;
+  background:rgba(255,255,255,.88);border:0;box-shadow:0 1px 4px rgba(0,0,0,.2);color:#7b8798}
+.base-thumb .bt-del:hover{background:#fff;color:var(--danger)}
+
+.room-row{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--glass-line-soft);border-radius:11px;margin-bottom:7px;
+  background:rgba(255,255,255,.5);box-shadow:var(--hi);transition:.15s}
+.room-row.sel{border-color:rgba(47,107,255,.55);background:rgba(255,255,255,.78);box-shadow:0 4px 14px rgba(47,107,255,.16),var(--hi)}
+.swatch{width:12px;height:12px;border-radius:4px;flex:none;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.room-row input[type=text]{flex:1;min-width:60px;border-color:transparent;background:transparent;font-weight:600;box-shadow:none}
+.room-row input[type=text]:hover{border-color:var(--glass-line-soft);background:rgba(255,255,255,.55)}
+.room-row input[type=text]:focus{border-color:rgba(47,107,255,.5);background:rgba(255,255,255,.8)}
+.badge{font-size:11px;padding:2px 8px;border-radius:20px;white-space:nowrap}
+.badge.ok{background:rgba(11,155,109,.13);color:var(--ok)}
+.badge.no{background:rgba(23,33,47,.07);color:#8b97a7}
+.icon-btn{padding:4px 8px;font-size:12px;color:var(--muted);border-color:transparent;background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.icon-btn:hover{color:var(--accent);border-color:var(--glass-line-soft);background:rgba(255,255,255,.6);box-shadow:none}
+.link-row{display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:10px;background:rgba(255,255,255,.44);margin-bottom:5px;font-size:13px;border:1px solid var(--glass-line-soft)}
 .link-row .arrow{color:var(--accent);font-weight:700}
 .link-row .grow{flex:1}
 .link-row label{display:flex;align-items:center;gap:5px;cursor:pointer;font-size:12px;color:var(--muted)}
 .manual-link{display:flex;gap:6px;margin-top:9px;align-items:center}
 .manual-link select{flex:1;font-size:12px;padding:5px}
-.switch-line{display:flex;align-items:center;gap:8px;margin:2px 0 12px;font-size:13px;color:#374151}
+.switch-line{display:flex;align-items:center;gap:8px;margin:2px 0 12px;font-size:13px;color:#2b3a4e}
 .switch-line input{width:17px;height:17px}
 
 .preview-card{flex:1;min-height:0;display:flex;flex-direction:column}
-.pano-stage{position:relative;flex:1;min-height:380px;background:#0b1220;border-radius:9px;overflow:hidden;touch-action:none}
+.pano-stage{position:relative;flex:1;min-height:380px;background:#0b1220;border-radius:14px;overflow:hidden;touch-action:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 12px 34px rgba(11,18,32,.28)}
 .pano-stage canvas{display:block;width:100%;height:100%}
 .pano-stage img.pano-flat{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none;cursor:grab}
 .pano-stage img.pano-flat:active{cursor:grabbing}
 .stage-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:#cbd5e1;text-align:center;padding:24px;pointer-events:none;font-size:13px}
 .stage-msg .big{font-size:15px;color:#fff;font-weight:600}
 .stage-msg .small{font-size:12px;color:#94a3b8}
-.stage-msg.drop-active{background:#2563eb33;outline:3px dashed #93c5fd;outline-offset:-12px}
-.stage-badge{position:absolute;left:12px;top:12px;background:#0f172acc;color:#e2e8f0;border:1px solid #ffffff22;border-radius:20px;padding:4px 11px;font-size:12px;pointer-events:none}
+.stage-msg.drop-active{background:rgba(47,107,255,.28);outline:3px dashed #93c5fd;outline-offset:-12px}
+.stage-badge{position:absolute;left:12px;top:12px;background:rgba(11,18,32,.55);color:#e8eef8;border:1px solid rgba(255,255,255,.18);
+  border-radius:20px;padding:4px 12px;font-size:12px;pointer-events:none;
+  -webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);box-shadow:var(--hi-dark)}
 .preview-tools{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
 
 #viewView{height:calc(100vh - 58px);position:relative;background:#0b1220}
-#viewStage{position:absolute;inset:0}
+#viewStage{position:absolute;inset:0;border-radius:0;box-shadow:none}
 .hud{position:absolute;z-index:5;display:flex;gap:8px;align-items:center}
 .hud.top-left{left:18px;top:16px;flex-direction:column;align-items:flex-start;pointer-events:none}
 .hud.top-right{right:18px;top:16px}
-.hud .chip{background:#0f172acc;color:#f1f5f9;border:1px solid #ffffff26;border-radius:9px;padding:7px 12px;backdrop-filter:blur(8px)}
-.hud .chip.main{font-weight:700;font-size:15px}
-.hud .chip.sub{font-size:12px;color:#cbd5e1}
-.hud button{background:#0f172acc;color:#f1f5f9;border-color:#ffffff26;backdrop-filter:blur(8px)}
-.hud button:hover{background:#1e293bdd;border-color:#ffffff55}
-.nav-bar{position:absolute;z-index:6;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:min(92vw,900px)}
-.nav-bar button{background:#0f172ae0;color:#fff;border:1px solid #ffffff30;border-radius:26px;padding:9px 17px;font-size:13px;font-weight:600;backdrop-filter:blur(8px);box-shadow:0 4px 16px #0005}
-.nav-bar button:hover{background:var(--accent);border-color:var(--accent)}
-.nav-bar button .arw{color:#93c5fd;margin-right:6px;font-size:16px;line-height:1}
+.hud .chip{
+  background:var(--dark-glass);color:#f2f6fc;border:1px solid var(--dark-line);border-radius:14px;padding:8px 14px;
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+  box-shadow:0 8px 26px rgba(0,0,0,.3),var(--hi-dark);
+}
+.hud .chip.main{font-weight:700;font-size:15px;letter-spacing:.2px}
+.hud .chip.sub{font-size:12px;color:#d3dded}
+.hud button{
+  background:var(--dark-glass);color:#f2f6fc;border-color:var(--dark-line);border-radius:14px;
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+  box-shadow:0 8px 26px rgba(0,0,0,.3),var(--hi-dark);
+}
+.hud button:hover{background:rgba(30,41,59,.62);border-color:rgba(255,255,255,.42);box-shadow:0 10px 30px rgba(0,0,0,.36),var(--hi-dark)}
+.nav-bar{position:absolute;z-index:6;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:9px;flex-wrap:wrap;justify-content:center;max-width:min(92vw,900px)}
+.nav-bar button{
+  background:var(--dark-glass);color:#fff;border:1px solid var(--dark-line);border-radius:26px;padding:9px 18px;font-size:13px;font-weight:600;
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+  box-shadow:0 8px 26px rgba(0,0,0,.32),var(--hi-dark);
+}
+.nav-bar button:hover{background:linear-gradient(135deg,rgba(74,123,255,.9),rgba(124,92,255,.9));border-color:rgba(255,255,255,.4);box-shadow:0 10px 30px rgba(74,123,255,.4),var(--hi-dark)}
+.nav-bar button .arw{color:#a8c4ff;margin-right:6px;font-size:16px;line-height:1}
 .nav-bar button:hover .arw{color:#fff}
-.mini-map-wrap{position:absolute;z-index:7;right:18px;bottom:84px;width:260px;background:#fffffff2;border-radius:12px;box-shadow:0 10px 34px #0005;padding:10px;backdrop-filter:blur(10px)}
-.mini-head{display:flex;align-items:center;font-size:12px;font-weight:700;color:#374151;margin-bottom:7px}
-.mini-head button{margin-left:auto;padding:0 6px;font-size:18px;line-height:1;border:0;background:transparent;color:#9ca3af}
-.mini-map{position:relative;width:100%;border-radius:6px;overflow:hidden;background:#eef1f6;border:1px solid var(--line)}
+.mini-map-wrap{
+  position:absolute;z-index:7;right:18px;bottom:84px;width:260px;border-radius:18px;padding:10px;
+  background:rgba(255,255,255,.24);border:1px solid rgba(255,255,255,.34);
+  -webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);
+  box-shadow:0 16px 46px rgba(0,0,0,.4),var(--hi-dark);
+}
+.mini-head{display:flex;align-items:center;font-size:12px;font-weight:700;color:#eef4ff;margin-bottom:7px;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+.mini-head .mini-tag{font-weight:400;font-size:10px;color:#c3d2ea;margin-left:6px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini-head button{margin-left:auto;padding:0 6px;font-size:18px;line-height:1;border:0;background:transparent;color:#dbe6f7;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.mini-head button:hover{color:#fff;background:rgba(255,255,255,.14);box-shadow:none}
+.mini-map{position:relative;width:100%;border-radius:12px;overflow:hidden;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.24);box-shadow:inset 0 1px 6px rgba(0,0,0,.18)}
 .mini-map img{display:block;width:100%;height:auto}
-.mini-room{position:absolute;border:2px solid #2563eb;background:#2563eb22;cursor:pointer;border-radius:2px}
-.mini-room:hover{background:#2563eb44}
-.mini-room.cur{background:#f59e0b44;border-color:#f59e0b;box-shadow:0 0 0 2px #fff inset}
-.mini-room span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#1f2937;white-space:nowrap;overflow:hidden;text-shadow:0 0 3px #fff}
+.mini-room{position:absolute;border:2px solid #2563eb;background:rgba(37,99,235,.26);cursor:pointer;border-radius:3px;transition:.15s;box-shadow:0 0 0 1px rgba(255,255,255,.5)}
+.mini-room:hover{background:rgba(37,99,235,.5)}
+.mini-room.cur{background:rgba(245,158,11,.45);border-color:#fbbf24;box-shadow:0 0 0 2px rgba(255,255,255,.75) inset,0 0 12px rgba(251,191,36,.6)}
+.mini-room span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-shadow:0 1px 3px rgba(0,0,0,.7)}
 .fade{position:absolute;inset:0;z-index:9;background:#0b1220;opacity:0;pointer-events:none;transition:opacity .18s}
 .fade.on{opacity:1}
 
-.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:100;background:#111827;color:#fff;border-radius:9px;padding:10px 18px;box-shadow:0 8px 28px #0004;font-size:13px;max-width:80vw;text-align:center}
-.modal{position:fixed;inset:0;z-index:90;background:#0008;display:flex;align-items:center;justify-content:center;padding:20px}
-.modal-box{background:#fff;border-radius:14px;max-width:620px;width:100%;max-height:86vh;overflow:auto;padding:22px 26px;box-shadow:0 20px 60px #0004}
+.toast{
+  position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:100;color:#fff;border-radius:14px;padding:11px 20px;font-size:13px;max-width:80vw;text-align:center;
+  background:rgba(17,24,39,.62);border:1px solid rgba(255,255,255,.22);
+  -webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);
+  box-shadow:0 14px 40px rgba(0,0,0,.34),var(--hi-dark);
+}
+.modal{position:fixed;inset:0;z-index:90;background:rgba(12,20,36,.42);display:flex;align-items:center;justify-content:center;padding:20px;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.modal-box{
+  background:rgba(255,255,255,.82);border:1px solid var(--glass-line);border-radius:22px;max-width:620px;width:100%;max-height:86vh;overflow:auto;padding:22px 26px;
+  box-shadow:0 26px 70px rgba(10,18,36,.34),var(--hi);
+  -webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);
+}
 .modal-box h2{margin:0 0 12px;font-size:18px}
 .modal-box h3{margin:18px 0 6px;font-size:14px;color:var(--accent)}
-.modal-box p,.modal-box li{font-size:13px;color:#4b5563;line-height:1.75}
+.modal-box p,.modal-box li{font-size:13px;color:#40506a;line-height:1.75}
 .modal-box ol,.modal-box ul{padding-left:20px;margin:6px 0}
 .modal-head{display:flex;align-items:center}
 .modal-head button{margin-left:auto}
-kbd{background:#f1f5f9;border:1px solid #dbe2ea;border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:11px}
+kbd{background:rgba(255,255,255,.7);border:1px solid rgba(23,33,47,.16);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:11px}
 @media(max-width:900px){
   #editView{grid-template-columns:1fr;height:auto;overflow:visible}
   .left-panel{overflow:visible}
@@ -161,13 +277,14 @@ kbd{background:#f1f5f9;border:1px solid #dbe2ea;border-bottom-width:2px;border-r
 <main id="editView" class="view">
   <section class="left-panel">
     <div class="card" id="floorCard">
-      <div class="card-title"><span class="step">1</span> 上传户型图</div>
+      <div class="card-title"><span class="step">1</span> 导航底图与空间框选</div>
       <div class="dropzone" id="floorDrop">
-        <strong>点击选择 或 拖入户型图</strong>
-        <span>支持 JPG / PNG / WEBP</span>
+        <strong>点击选择 或 拖入底图</strong>
+        <span>户型图 / 鸟瞰效果图，可一次多选</span>
       </div>
+      <div class="base-strip" id="baseStrip"></div>
       <div class="floor-wrap" id="floorWrap" hidden>
-        <img id="floorImg" alt="户型图">
+        <img id="floorImg" alt="导航底图">
         <div id="roomLayer"></div>
       </div>
       <div class="toolrow" id="floorTools" hidden>
@@ -175,12 +292,12 @@ kbd{background:#f1f5f9;border:1px solid #dbe2ea;border-bottom-width:2px;border-r
         <button id="toolSelect">↖ 选择 / 移动 / 缩放</button>
         <button id="btnUndoRoom" class="ghost">撤销上一个</button>
       </div>
-      <p class="hint" id="floorHint" hidden>在户型图上<b>按住鼠标拖出矩形</b>来标记每个空间；切到「选择」可移动矩形、拖动右下角把手缩放。</p>
+      <p class="hint" id="floorHint" hidden>在底图上<b>按住鼠标拖出矩形</b>标记空间；点上方缩略图可<b>切换导航底图</b>（推荐鸟瞰效果图，与空间位置一一对应）。</p>
     </div>
 
     <div class="card">
       <div class="card-title"><span class="step">2</span> 空间与全景图</div>
-      <label class="switch-line"><input type="checkbox" id="chkSingle"> 仅展示单图（不使用户型图）</label>
+      <label class="switch-line"><input type="checkbox" id="chkSingle"> 仅展示单图（不使用底图）</label>
       <div id="roomList"></div>
       <div class="toolrow">
         <button id="btnUploadPano">＋ 上传/替换全景图</button>
@@ -241,19 +358,19 @@ kbd{background:#f1f5f9;border:1px solid #dbe2ea;border-bottom-width:2px;border-r
     <div class="chip sub" id="viewRoomName" hidden></div>
   </div>
   <div class="hud top-right">
-    <button id="btnToggleMap">🗺 户型图</button>
+    <button id="btnToggleMap">🗺 户型导航</button>
     <button id="btnViewFull">⛶ 全屏</button>
     <button id="btnBackEdit" class="backedit">✎ 编辑</button>
   </div>
   <div class="nav-bar" id="navBar"></div>
   <div class="mini-map-wrap" id="miniWrap" hidden>
-    <div class="mini-head">户型导航 <button id="btnCloseMap" title="关闭">×</button></div>
+    <div class="mini-head">户型导航<span class="mini-tag" id="miniTag"></span> <button id="btnCloseMap" title="关闭">×</button></div>
     <div class="mini-map" id="miniMap"></div>
   </div>
   <div class="fade" id="fade"></div>
 </main>
 
-<input type="file" id="fileFloor" accept="image/*" hidden>
+<input type="file" id="fileFloor" accept="image/*" multiple hidden>
 <input type="file" id="filePano" accept="image/*" hidden>
 <input type="file" id="fileBatch" accept="image/*" multiple hidden>
 <input type="file" id="fileJson" accept=".json,application/json" hidden>
@@ -261,12 +378,13 @@ kbd{background:#f1f5f9;border:1px solid #dbe2ea;border-bottom-width:2px;border-r
 <div class="modal" id="helpModal" hidden>
   <div class="modal-box">
     <div class="modal-head"><h2>使用说明</h2><button id="btnCloseHelp">✕ 关闭</button></div>
-    <h3>① 有户型图：多空间全景看房</h3>
+    <h3>① 有底图：多空间全景看房</h3>
     <ol>
-      <li>上传户型图，用「框选空间」在图上拖出每个房间的矩形。</li>
+      <li>上传底图——<b>推荐鸟瞰效果图</b>（空间位置与实景一致），也可同时传户型平面图；多张时点缩略图选定其中一版作为导航底图。</li>
+      <li>用「框选空间」在底图上拖出每个房间的矩形。</li>
       <li>点选房间 → 上传该空间对应的全景图（可批量按顺序匹配）。</li>
       <li>系统按房间边界相邻关系自动生成「切换按钮」；不满意可手动增删。</li>
-      <li>点「浏览」，拖动环视，点底部按钮或小户型图即可切换到其它空间。</li>
+      <li>点「浏览」，拖动环视，点底部按钮或小地图即可切换到其它空间。</li>
     </ol>
     <h3>② 只有一张图：单图模式</h3>
     <p>勾选「仅展示单图」，上传一张图片即可。360° 全景选「360° 全景」投影；普通照片选「平面单图」投影，可滚轮缩放、拖动平移。</p>
@@ -348,7 +466,14 @@ function createPanoViewer(canvas, flatImg){
   function applyFlat(){
     flatImg.style.transform='translate('+panX+'px,'+panY+'px) scale('+zoom+')';
   }
+  /* 图片字段可能是字符串，也可能是 {dataUrl,w,h} 对象，统一取地址 */
+  function srcOf(x){
+    if(!x)return '';
+    if(typeof x==='string')return x;
+    return x.dataUrl||x.url||'';
+  }
   function setImage(src,isFlat){
+    src=srcOf(src);
     curSrc=src||null; flat=!!isFlat;
     canvas.style.display=flat?'none':'block';
     flatImg.style.display=flat?'block':'none';
@@ -404,12 +529,34 @@ var KEY='pano-tour-v1';
 var EMBEDDED=!!$('embedded-tour');
 var PALETTE=['#2563eb','#059669','#d97706','#db2777','#7c3aed','#0891b2','#65a30d','#dc2626'];
 
-function defaults(){return{title:'全景看房',floorplan:null,rooms:[],links:[],singleMode:false,projection:'pano',startRoomId:null};}
+function defaults(){return{title:'全景看房',floorplan:null,bases:[],navBaseId:null,rooms:[],links:[],singleMode:false,projection:'pano',startRoomId:null};}
 function clone(o){return JSON.parse(JSON.stringify(o));}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
 function uid(){return 'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
 function roomById(id){return state.rooms.find(function(r){return r.id===id;});}
+
+/* ---------- 导航底图（户型图 / 鸟瞰图，多版可选） ---------- */
+function baseById(id){return (state.bases||[]).find(function(b){return b.id===id;});}
+/* 当前用作导航与框选的底图：优先选定的那版，其次第一张，最后回退旧字段 floorplan */
+function getBase(){
+  var bs=state.bases||[];
+  if(bs.length)return baseById(state.navBaseId)||bs[0];
+  return state.floorplan||null;
+}
+function baseLabel(b){return (b&&b.name)||(b&&b.kind==='bird'?'鸟瞰图':'户型图');}
+function migrateState(){
+  if(state.floorplan&&(!state.bases||!state.bases.length)){
+    state.bases=[{id:'b_legacy',name:'户型图',kind:'plan',dataUrl:state.floorplan.dataUrl,w:state.floorplan.w,h:state.floorplan.h}];
+    state.navBaseId='b_legacy';
+  }
+  if(state.bases&&state.bases.length&&!baseById(state.navBaseId))state.navBaseId=state.bases[0].id;
+}
+function setNavBase(id){
+  var b=baseById(id); if(!b)return;
+  state.navBaseId=id; renderAll(); save();
+  toast('导航底图已切换：'+baseLabel(b));
+}
 function linkKey(a,b){return [a,b].sort().join('|');}
 function rgba(hex,a){var n=parseInt(hex.slice(1),16);return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')';}
 
@@ -489,14 +636,56 @@ function updateView(){
   $('viewMsg').hidden=!!(r&&r.pano);
   viewViewer.setImage(r&&r.pano?r.pano:null,state.projection==='flat');
   renderNav(); renderMiniMap();
-  var showMap=!state.singleMode&&state.floorplan&&state.rooms.length>1;
+  var showMap=!state.singleMode&&!!getBase()&&state.rooms.length>1;
   $('btnToggleMap').hidden=!showMap; $('miniWrap').hidden=!showMap;
   document.querySelector('.backedit').hidden=EMBEDDED;
 }
 
-/* ---------- 户型图与房间绘制 ---------- */
+/* ---------- 底图池与房间绘制 ---------- */
+function prettyBaseName(fn){
+  var n=String(fn||'').replace(/\.[a-z0-9]+$/i,'').replace(/^\d+[_\-\s]*/,'').trim();
+  return (n||'底图').slice(0,16);
+}
+function pickDefaultNavBase(){
+  if(baseById(state.navBaseId))return false;
+  var bs=state.bases||[]; if(!bs.length)return false;
+  var bird=bs.find(function(b){return b.kind==='bird';});
+  state.navBaseId=(bird||bs[0]).id;
+  return true;
+}
+function renderBaseStrip(){
+  var box=$('baseStrip'); if(!box)return;
+  box.innerHTML='';
+  var bs=state.bases||[];
+  if(bs.length<1)return;
+  bs.forEach(function(b){
+    var d=document.createElement('div');
+    d.className='base-thumb'+(b.id===state.navBaseId?' active':'');
+    d.title='点击用作导航底图';
+    d.innerHTML='<img src="'+b.dataUrl+'" alt="">'+
+      '<span class="bt-badge">'+(b.kind==='bird'?'鸟瞰':'平面')+'</span>'+
+      '<button class="bt-del" title="移除这张底图">×</button>'+
+      '<span class="bt-name">'+esc(baseLabel(b))+'</span>';
+    d.addEventListener('click',function(e){
+      if(e.target.classList.contains('bt-del'))return;
+      if(b.id!==state.navBaseId)setNavBase(b.id);
+    });
+    d.querySelector('.bt-del').addEventListener('click',function(e){
+      e.stopPropagation(); removeBase(b.id);
+    });
+    box.appendChild(d);
+  });
+}
+function removeBase(id){
+  var b=baseById(id); if(!b)return;
+  if(state.rooms.length&&!confirm('移除底图「'+baseLabel(b)+'」？\n已框选的空间会保留，但换底图后需要重新对齐位置。'))return;
+  state.bases=(state.bases||[]).filter(function(x){return x.id!==id;});
+  if(state.navBaseId===id)state.navBaseId=state.bases.length?state.bases[0].id:null;
+  if(!state.bases.length)state.floorplan=null;
+  renderAll(); save(); toast('已移除该底图');
+}
 function renderFloor(){
-  var fp=state.floorplan;
+  var fp=getBase();
   $('floorDrop').hidden=!!fp;
   $('floorWrap').hidden=!fp; $('floorTools').hidden=!fp; $('floorHint').hidden=!fp;
   var layer=$('roomLayer'); layer.innerHTML='';
@@ -518,7 +707,7 @@ function normPoint(e){
 }
 var drag=null,temp=null;
 $('floorWrap').addEventListener('pointerdown',function(e){
-  if(!state.floorplan||EMBEDDED)return;
+  if(!getBase()||EMBEDDED)return;
   var p=normPoint(e); var el=e.target.closest?e.target.closest('.room'):null;
   if(tool==='draw'){
     temp=document.createElement('div'); temp.className='temp-room'; $('roomLayer').appendChild(temp);
@@ -572,7 +761,7 @@ function renderRoomList(){
   var box=$('roomList'); box.innerHTML='';
   var list=state.singleMode?state.rooms.slice(0,1):state.rooms;
   if(!list.length){
-    box.innerHTML='<div class="hint" style="padding:8px 0">还没有空间。'+(state.floorplan?'在户型图上框出房间。':'可勾选「仅展示单图」直接上传一张图片。')+'</div>';
+    box.innerHTML='<div class="hint" style="padding:8px 0">还没有空间。'+(getBase()?'在底图上框出房间。':'可勾选「仅展示单图」直接上传一张图片。')+'</div>';
     return;
   }
   list.forEach(function(r){
@@ -658,8 +847,9 @@ function renderNav(){
 }
 function renderMiniMap(){
   var box=$('miniMap'); box.innerHTML='';
-  if(!state.floorplan)return;
-  box.innerHTML='<img src="'+state.floorplan.dataUrl+'" alt="户型图">';
+  var base=getBase(); if(!base)return;
+  box.innerHTML='<img src="'+base.dataUrl+'" alt="导航底图">';
+  var tag=$('miniTag'); if(tag)tag.textContent='· '+baseLabel(base);
   state.rooms.forEach(function(r){
     var d=document.createElement('div');
     d.className='mini-room'+(r.id===currentId?' cur':'');
@@ -683,10 +873,26 @@ function ensureSingleRoom(){
   selectedId=currentId=state.rooms[0].id;
 }
 $('fileFloor').addEventListener('change',function(e){
-  var f=e.target.files[0]; if(!f)return;
-  compress(f,2200,2200,.9).then(function(im){
-    state.floorplan=im; refreshLinks(); renderAll(); save(); toast('户型图已载入，开始框选空间');
-  }).catch(function(err){toast(err.message);});
+  var files=Array.prototype.slice.call(e.target.files); if(!files.length)return;
+  var i=0, added=0;
+  (function next(){
+    if(i>=files.length){
+      if(added){
+        var picked=pickDefaultNavBase();
+        renderAll(); save();
+        var cur=getBase();
+        toast('已载入 '+added+' 张底图'+(cur?'，导航用「'+baseLabel(cur)+'」':'')+(picked?'':'，点缩略图可切换'));
+      }
+      return;
+    }
+    var f=files[i++];
+    compress(f,2200,2200,.9).then(function(im){
+      var isBird=/(鸟瞰|鸟览|aerial|bird|topview|top_view|俯视|顶视|3d|axonometric)/i.test(f.name||'');
+      state.bases=state.bases||[];
+      state.bases.push({id:uid(),name:prettyBaseName(f.name),kind:isBird?'bird':'plan',dataUrl:im.dataUrl,w:im.w,h:im.h});
+      added++;
+    }).catch(function(err){toast(err.message);}).then(next);
+  })();
   e.target.value='';
 });
 $('filePano').addEventListener('change',function(e){
@@ -720,7 +926,7 @@ $('fileJson').addEventListener('change',function(e){
     try{
       var d=JSON.parse(rd.result); state=Object.assign(defaults(),d);
       currentId=state.startRoomId||(state.rooms[0]&&state.rooms[0].id); selectedId=currentId;
-      renderAll(); save(); toast('项目已导入');
+      migrateState(); renderAll(); save(); toast('项目已导入');
     }catch(err){toast('项目文件解析失败');}
   };
   rd.readAsText(f); e.target.value='';
@@ -732,8 +938,10 @@ function bindDrop(el,inputId,onDrop){
   el.addEventListener('dragleave',function(){el.classList.remove('drop-active');});
   el.addEventListener('drop',function(e){
     e.preventDefault(); el.classList.remove('drop-active');
-    var f=e.dataTransfer.files[0]; if(!f)return;
-    var dt=new DataTransfer(); dt.items.add(f); $(inputId).files=dt.files;
+    var files=e.dataTransfer.files; if(!files||!files.length)return;
+    var dt=new DataTransfer();
+    for(var i=0;i<files.length;i++)dt.items.add(files[i]);
+    $(inputId).files=dt.files;
     $(inputId).dispatchEvent(new Event('change'));
   });
 }
@@ -747,7 +955,7 @@ function renderAll(){
   $('projection').value=state.projection||'pano';
   $('chkSingle').checked=!!state.singleMode;
   $('floorCard').hidden=!!state.singleMode; $('linkCard').hidden=!!state.singleMode;
-  renderFloor(); renderRoomList(); renderLinks(); updatePreview(); updateView();
+  renderBaseStrip(); renderFloor(); renderRoomList(); renderLinks(); updatePreview(); updateView();
 }
 function setMode(m){
   document.body.classList.toggle('mode-edit',m==='edit');
@@ -812,6 +1020,7 @@ $('btnAddLink').addEventListener('click',function(){
 });
 
 /* ---------- 启动 ---------- */
+migrateState();
 renderAll();
 if(EMBEDDED){
   document.body.classList.add('embedded');

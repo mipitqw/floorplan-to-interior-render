@@ -29,3 +29,6 @@ out/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# ---- 本地备份与调试产物 ----
+_backup/

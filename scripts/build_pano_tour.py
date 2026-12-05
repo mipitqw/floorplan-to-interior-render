@@ -14,9 +14,13 @@
     python build_pano_tour.py --dir 05_全景 --out 05_全景/全景看房.html \
         --title "示例项目 · 原木奶油风"
 
-    # 带户型图与房间坐标（坐标 0~1，相对户型图）
+    # 带底图与房间坐标（坐标 0~1，相对底图）
+    # 推荐用鸟瞰效果图做导航底图；出过多版鸟瞰就都传进来，第一张默认选中
+    # （多版仅编辑页可切换；打包成品固定用选定的那版）
     python build_pano_tour.py --dir 05_全景 --out 05_全景/全景看房.html \
-        --title "示例项目 · 全景" --plan 00_原图/plan.png --rooms rooms.json
+        --title "示例项目 · 全景" \
+        --bird 02_鸟瞰/01_鸟瞰_A.png --bird 02_鸟瞰/02_鸟瞰_B.png \
+        --plan 00_原图/plan.png --rooms rooms.json
 
     # 只做接缝自检，不生成网页
     python build_pano_tour.py --dir 05_全景 --check-only
@@ -26,7 +30,9 @@ rooms.json 两种写法都行：
     [{"name":"客厅","x":0.28,"y":0.30}, ...]                        # 视为中心点，自动给 0.2 见方
     [{"name":"客厅","file":"01_客厅.png"}, ...]                      # 显式指定文件名
 
-不写 --rooms 时，用文件名（去掉序号）当空间名，不给户型图。
+不写 --rooms 时，用文件名（去掉序号）当空间名，不给底图。
+坐标是按「你选定的那张底图」量的：--bird 与 --plan 共用同一套坐标，
+所以换底图后位置对不上是正常的，挑与房间划分最贴合的那张鸟瞰图即可。
 """
 
 import argparse
@@ -231,7 +237,10 @@ def main():
     ap.add_argument("--dir", required=True, help="全景图目录")
     ap.add_argument("--out", help="输出 HTML 路径")
     ap.add_argument("--title", default="", help="页面标题，例如 项目名 · 风格")
-    ap.add_argument("--plan", help="户型平面图（可选，用于小地图）")
+    ap.add_argument("--plan", help="户型平面图（可选，作为导航底图候选）")
+    ap.add_argument("--bird", action="append", default=[], metavar="IMG",
+                    help="鸟瞰效果图（可重复传多张，出过多版时都传进来）。"
+                         "第一张默认作导航底图；多版都在编辑页可切换，成品固定用选定的那版")
     ap.add_argument("--rooms", help="房间清单 JSON（可选）")
     ap.add_argument("--max-width", type=int, default=2048, help="单张全景压到多宽（默认 2048）")
     ap.add_argument("--quality", type=int, default=82, help="JPEG 质量（默认 82）")
@@ -287,6 +296,8 @@ def main():
     state = {
         "title": a.title or "全景看房",
         "floorplan": None,
+        "bases": [],
+        "navBaseId": None,
         "rooms": st_rooms,
         "links": auto_links(st_rooms) if has_geo else [],
         "singleMode": False,
@@ -294,12 +305,35 @@ def main():
         "startRoomId": st_rooms[0]["id"] if st_rooms else None,
     }
 
+    # ---- 导航底图：鸟瞰优先，户型图兜底
+    bases = []
     if a.plan and has_geo:
         url, nbytes, size, _ = encode(a.plan, 1400, 85)
+        bases.append({"id": "b_plan", "name": "户型平面图", "kind": "plan",
+                      "dataUrl": url, "w": size[0], "h": size[1]})
         state["floorplan"] = {"dataUrl": url, "w": size[0], "h": size[1]}
         print(f"  · 户型图   {size[0]}x{size[1]}  {nbytes/1024:.0f}KB")
     elif a.plan:
-        print("  ! 房间没有坐标，跳过户型图小地图（给了坐标才会显示）")
+        print("  ! 房间没有坐标，跳过户型图（给了坐标才会显示）")
+
+    if a.bird:
+        if not has_geo:
+            print("  ! 房间没有坐标，鸟瞰图只进候选池、不做导航定位")
+        for i, bp in enumerate(a.bird, 1):
+            p = pathlib.Path(bp)
+            if not p.exists():
+                print(f"  ! 鸟瞰图不存在，跳过：{bp}")
+                continue
+            url, nbytes, size, _ = encode(str(p), 1400, 85)
+            bases.append({"id": f"b_bird{i}", "name": p.stem, "kind": "bird",
+                          "dataUrl": url, "w": size[0], "h": size[1]})
+            print(f"  · 鸟瞰图 {i}  {size[0]}x{size[1]}  {nbytes/1024:.0f}KB  {p.name}")
+
+    state["bases"] = bases
+    if bases:
+        first_bird = next((b for b in bases if b["kind"] == "bird"), None)
+        state["navBaseId"] = (first_bird or bases[0])["id"]
+        print(f"  导航底图 → {next(b['name'] for b in bases if b['id'] == state['navBaseId'])}")
 
     # ---- 注入模板
     tpl_path = pathlib.Path(__file__).resolve().parent.parent / "assets" / "pano-viewer.html"
