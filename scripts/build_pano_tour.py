@@ -123,17 +123,20 @@ def encode(path, max_w, quality, blend=False):
         else:
             im = im.convert("RGB")
 
-        # 全景必须精确 2:1，差一点点也拉正，否则极点会歪
+        # 全景必须精确 2:1，差一点点也拉正，否则极点会歪。
+        # 目标宽取 min(max_w, 原宽)：绝不放大（放大只会更糊），也不再默认压到 2048 掉细节
+        target = min(max_w, ow) if abs(ow / oh - 2.0) <= 0.06 else max_w
         if abs(ow / oh - 2.0) <= 0.06:
-            im = im.resize((max_w, max_w // 2), Image.LANCZOS)
+            bl = 0
+            if blend:
+                im, bl = blend_seam(im)        # 先在全分辨率上融，再缩放，接缝更干净
+            im = im.resize((target, target // 2), Image.LANCZOS)
         elif ow > max_w:
             nh = max(1, round(oh * max_w / ow))
             im = im.resize((max_w, nh), Image.LANCZOS)
-
-        bl = 0
-        if blend:
-            im, bl = blend_seam(im)
-            im = im.resize((max_w, max_w // 2), Image.LANCZOS)   # 融合后拉回精确 2:1
+            bl = 0
+        else:
+            bl = 0
         buf = io.BytesIO()
         im.save(buf, "JPEG", quality=quality, optimize=True)
         data = buf.getvalue()
@@ -287,8 +290,9 @@ def main():
     ap.add_argument("--logo", metavar="IMG",
                     help="游览页左上角的品牌 logo（默认读 ~/.floorplan-render 的 logo 设置）")
     ap.add_argument("--no-logo", action="store_true", help="游览页不显示 logo")
-    ap.add_argument("--max-width", type=int, default=2048, help="单张全景压到多宽（默认 2048）")
-    ap.add_argument("--quality", type=int, default=82, help="JPEG 质量（默认 82）")
+    ap.add_argument("--max-width", type=int, default=3200,
+                    help="单张全景最长保留多宽（默认 3200，只缩不放；原图比它小就保持原样）")
+    ap.add_argument("--quality", type=int, default=84, help="JPEG 质量（默认 84）")
     ap.add_argument("--no-blend", action="store_true",
                     help="不做接缝融合（默认会把首尾各约 1.5%% 的宽度渐变混合）")
     ap.add_argument("--check-only", action="store_true", help="只做接缝自检，不出网页")

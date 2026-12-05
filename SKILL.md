@@ -2,13 +2,13 @@
 name: floorplan-to-interior-render
 display_name: "户型图生装修效果图"
 display_name_en: "Floorplan to Interior Render"
-description: "把一张户型平面图做成成套装修效果图：户型拆解 → 3D 鸟瞰顶视图 → 各房间实景渲染 → 设计构思文案，逐节点审批、可局部返工。每张图都带结构锚句（开间:进深比例 + 门窗所在墙面）与透视锁句，严格按户型结构出图，避免透视、布局、尺寸三类错误。客户给了参考图（风格参考/网图/画册图/实拍照片）时，先做六维分析（色彩构成、家具样式、灯光、墙面、地面、配饰），判定风格并确认参考强度，后续所有图按参考图配色材质出。可选再出 360° 全景图（2:1 等距柱状投影，可打包成离线看房页）。出图走腾讯云 TokenHub 的 Seedream v5.5（seedream-image-v5.5）参考生图接口。当用户发来户型图/平面图要装修效果图、要家装渲染、要鸟瞰图、要某风格（原木奶油、现代简约、轻奢、侘寂、日式、北欧、中古、法式、美式、新中式、宋式、意式极简、黑白灰、复古南洋、轻法式）成套出图，或要做装修博主方案展示时使用。"
+description: "把一张户型平面图做成成套装修效果图：户型拆解 → 3D 鸟瞰顶视图 → 各房间实景渲染 → 设计构思文案，逐节点审批、可局部返工。每张图都带结构锚句（开间:进深比例 + 门窗所在墙面）与透视锁句，严格按户型结构出图，避免透视、布局、尺寸三类错误。客户给了参考图（风格参考/网图/画册图/实拍照片）时，先做六维分析（色彩构成、家具样式、灯光、墙面、地面、配饰），判定风格并确认参考强度，后续所有图按参考图配色材质出。可选再出 360° 全景图（2:1 等距柱状投影，标准 2576×1280 / 高清 3040×1520 两档、默认先问，可打包成离线看房页）。出图走腾讯云 TokenHub 的 Seedream v5.5（seedream-image-v5.5）参考生图接口。当用户发来户型图/平面图要装修效果图、要家装渲染、要鸟瞰图、要某风格（原木奶油、现代简约、轻奢、侘寂、日式、北欧、中古、法式、美式、新中式、宋式、意式极简、黑白灰、复古南洋、轻法式）成套出图，或要做装修博主方案展示时使用。"
 description_zh: "户型平面图 → 鸟瞰+分区实景+（可选）360°全景+构思文案的分段审批式出图流程；支持参考图六维分析与风格复刻，出图用 Seedream v5.5，成品左下角本地加品牌 logo 水印（首次确认、之后沿用）。"
 description_en: "Approval-gated pipeline: floorplan → 3D bird's-eye → per-room interiors → optional 360° panoramas → concept copy. Optional reference-image analysis with a reference-strength setting, rendered with Seedream v5.5. Adds a local brand-logo watermark bottom-left (confirmed once, then reused), also shown on the panorama tour page."
 category: design
 agent_created: true
 allowed-tools: Read,Write,Edit,Bash,Glob,Grep,ViewImage,present_files,AskUserQuestion
-version: 1.11.0
+version: 1.12.0
 ---
 
 # 户型图生装修效果图
@@ -252,6 +252,7 @@ python ~/.workbuddy/skills/floorplan-to-interior-render/scripts/seedream.py --lo
 | 方厅 / 主卧套间 | `1:1` → 1600×1600 | 256 万 |
 | 鸟瞰（要跟户型比例） | `--size auto` | ≤236 万 |
 | **全景图（节点 3.5）** | **`--pano` → 2:1，2576×1280** | **330 万**（唯一例外） |
+| 全景高清（客户同意才用） | `--pano --pano-hd` → 2:1，3040×1520 | 462 万（接口硬顶） |
 | 用户明确要大图 | `--allow-big` + 显式宽高 | 最多 462 万（接口硬顶） |
 
 - **不写 `--size` 就是 3:4。** 脚本里 `DEFAULT_RATIO = 3/4`，不用你算。
@@ -261,6 +262,9 @@ python ~/.workbuddy/skills/floorplan-to-interior-render/scripts/seedream.py --lo
 - 一套图里**尺寸必须统一**：要么全 3:4，要么全 16:9。混着出一套拼不起来。
 - **全景图是唯一例外**：必须 2:1（等距柱状投影的硬要求），加 `--pano` 自动给 2576×1280，
   像素上限放宽到 330 万。**别手写 3:4 出全景**，比例不对查看器里天地会歪。
+- **全景可以要更高清，但必须先问**：`--pano-hd` 给 3040×1520（462 万，接口硬顶），
+  线性尺寸多 18%、细节明显更足，代价是单张更慢更贵、看房页大一倍。
+  **没问过客户就不许加这个参数**，问法见节点 3.5.2。
 
 **开工第一件事：探一下额度。** 跑一条最便宜的探测，能立刻知道能不能干活：
 
@@ -732,20 +736,37 @@ AskUserQuestion(questions=[{
 - 客户反问"全景是什么" → 一句话解释："能左右拖动、上下抬头低头看的一整圈画面，
   比单张照片更能感受空间大小。"**别展开讲技术**。
 
-### 3.5.2 第二问：全景怎么出（必问，与节点 3 同一套逻辑）
+### 3.5.2 第二问：路线 + 分辨率（一次问完，别拆两轮）
+
+路线和分辨率放同一个 `AskUserQuestion` 里，一张卡片问清，省一轮往返：
 
 ```
-AskUserQuestion(questions=[{
-  "question": "全景怎么出？先出客厅给你看，还是一次全出？",
-  "header": "全景路线",
-  "options": [
-    {"label": "先出客厅（推荐）",
-     "description": "只出客厅一张，自检 + 打包给你拖动看，确认接缝和体感没问题后再出其余。"},
-    {"label": "一次性全出",
-     "description": "所有空间一次跑完，出完打包成看房页统一给你。快，但接缝有问题要整批返工。"}
-  ]
-}])
+AskUserQuestion(questions=[
+  {"question": "全景怎么出？先出客厅给你看，还是一次全出？",
+   "header": "全景路线",
+   "options": [
+     {"label": "先出客厅（推荐）",
+      "description": "只出客厅一张，自检 + 打包给你拖动看，确认接缝和体感没问题后再出其余。"},
+     {"label": "一次性全出",
+      "description": "所有空间一次跑完，出完打包成看房页统一给你。快，但接缝有问题要整批返工。"}
+   ]},
+  {"question": "全景分辨率要哪档？",
+   "header": "分辨率",
+   "options": [
+     {"label": "高清 3040×1520（推荐）",
+      "description": "接近接口上限，墙面纹理、远处家具明显更清楚，拖动时不容易糊。单张约多花 10 秒，看房页约大一倍（每间 400~500KB）。"},
+     {"label": "标准 2576×1280",
+      "description": "体积小、发微信更快，手机小屏看不出差别，投屏/放大看细节会偏软。"}
+   ]}
+])
 ```
+
+> **这一问不许省、不许自己替客户选。** 全景分辨率是这个技能里唯一"越界"的尺寸，
+> 高清档要显式加 `--pano-hd` 才会生效；客户没表态就用标准档，并在交付时补一句
+> "要更清楚我可以按高清重出一版"。
+>
+> 客户说"随便/你看着办" → 用**高清**：全景的用途就是放大看细节，糊了等于白做；
+> 只有明确在意"文件要小、要快"时才降回标准档。
 
 > 全景比实景更容易翻车（接缝、天地、家具重复），所以**默认推荐先出客厅**。
 > 客户说"随便"就用 A，别自己上 B。
@@ -781,7 +802,7 @@ AskUserQuestion(questions=[{
 | 第 1 张 | 该空间实景效果图 | 家具布局、配色、材质（权重最高） |
 | 第 2 张 | 鸟瞰图 | 空间位置、相邻关系、门窗方位 |
 
-**出图命令**（`--pano` 自动给 2:1 / 2576×1280 / 330 万像素上限）：
+**出图命令**（`--pano` 自动给 2:1 / 2576×1280 / 330 万像素上限；客户选了高清才加 `--pano-hd`）：
 
 ```bash
 python ~/.workbuddy/skills/floorplan-to-interior-render/scripts/seedream.py \
@@ -790,6 +811,17 @@ python ~/.workbuddy/skills/floorplan-to-interior-render/scripts/seedream.py \
   --image 02_鸟瞰/01_鸟瞰_A.png \
   --pano --out 05_全景/01_客厅.png
 ```
+
+高清档（3040×1520）只在 3.5.2 问过、客户点头后才加：
+
+```bash
+python .../seedream.py --prompt-file prompts/pano_客厅.txt \
+  --image 03_实景/01_客厅.png --image 02_鸟瞰/01_鸟瞰_A.png \
+  --pano --pano-hd --out 05_全景/01_客厅.png
+```
+
+> 同一套全景**必须同一档**：先出了标准档，客户后面要高清，就整组重出，
+> 别一半 2576 一半 3040——拼进同一个看房页会明显一大一小。
 
 **出哪些空间**：默认出**所有已出实景的空间**，但**卫生间、玄关这类小空间默认跳过**
 （面积太小，等距柱状会把墙拉得夸张，客户看着晕）。客户明确要再加。
@@ -841,6 +873,10 @@ python ~/.workbuddy/skills/floorplan-to-interior-render/scripts/build_pano_tour.
 
 脚本会自动把首尾各 1.5% 的接缝做渐变融合（断口消失），图片全部内嵌，
 产出**一个可以微信直接发的 HTML**。
+
+**打包不再压图**：图片按**原分辨率**内嵌（`--max-width 3200`，只缩不放），
+标准档 2576 宽、高清档 3040 宽都原样保留——之前默认压到 2048 是全景看着糊的主要原因之一。
+高清档每间约 450KB，6 间约 3MB，微信照样能发；真嫌大再加 `--max-width 2576 --quality 80`。
 
 `rooms.json` 从节点 1 的标注坐标直接改过来（坐标相对选定的底图）：
 
