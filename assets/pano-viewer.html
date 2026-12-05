@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>户型全景看房</title>
 <style>
 *{box-sizing:border-box}
@@ -88,7 +88,8 @@ input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px;cursor:po
 body.mode-edit #editView{display:grid}
 body.mode-view #viewView{display:block}
 body.embedded .topbar{display:none}
-body.embedded #viewView{height:100vh}
+body.embedded #viewView{height:100vh;height:100dvh}
+body.embedded{overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 
 #editView{grid-template-columns:minmax(340px,400px) 1fr;gap:14px;padding:14px;height:calc(100vh - 58px);overflow:hidden}
 .left-panel{overflow-y:auto;padding:2px 6px 2px 2px;display:flex;flex-direction:column;gap:12px}
@@ -186,14 +187,14 @@ body.tool-draw .room{pointer-events:none}
 #viewView{height:calc(100vh - 58px);position:relative;background:#0b1220}
 #viewStage{position:absolute;inset:0;border-radius:0;box-shadow:none}
 .hud{position:absolute;z-index:5;display:flex;gap:8px;align-items:center}
-.hud.top-left{left:18px;top:16px;flex-direction:column;align-items:flex-start;pointer-events:none}
-.hud.top-right{right:18px;top:16px}
+.hud.top-left{left:calc(18px + env(safe-area-inset-left));top:calc(16px + env(safe-area-inset-top));flex-direction:column;align-items:flex-start;pointer-events:none}
+.hud.top-right{right:calc(18px + env(safe-area-inset-right));top:calc(16px + env(safe-area-inset-top))}
 .hud .chip{
   background:var(--dark-glass);color:#f2f6fc;border:1px solid var(--dark-line);border-radius:14px;padding:8px 14px;
   -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
   box-shadow:0 8px 26px rgba(0,0,0,.3),var(--hi-dark);
 }
-.hud .chip.main{font-weight:700;font-size:15px;letter-spacing:.2px}
+.hud .chip.main{font-weight:700;font-size:15px;letter-spacing:.2px;max-width:64vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hud .chip.sub{font-size:12px;color:#d3dded}
 .hud button{
   background:var(--dark-glass);color:#f2f6fc;border-color:var(--dark-line);border-radius:14px;
@@ -201,7 +202,7 @@ body.tool-draw .room{pointer-events:none}
   box-shadow:0 8px 26px rgba(0,0,0,.3),var(--hi-dark);
 }
 .hud button:hover{background:rgba(30,41,59,.62);border-color:rgba(255,255,255,.42);box-shadow:0 10px 30px rgba(0,0,0,.36),var(--hi-dark)}
-.nav-bar{position:absolute;z-index:6;left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:9px;flex-wrap:wrap;justify-content:center;max-width:min(58vw,700px)}
+.nav-bar{position:absolute;z-index:6;left:0;right:0;margin:0 auto;width:fit-content;bottom:calc(20px + env(safe-area-inset-bottom));display:flex;gap:9px;flex-wrap:wrap;justify-content:center;max-width:min(58vw,700px)}
 .nav-bar button{
   background:var(--dark-glass);color:#fff;border:1px solid var(--dark-line);border-radius:26px;padding:9px 18px;font-size:13px;font-weight:600;
   -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
@@ -218,7 +219,7 @@ body.tool-draw .room{pointer-events:none}
 
 /* 收起后贴在右边缘的拉手角标 */
 .map-tab{
-  position:absolute;z-index:8;right:0;bottom:104px;
+  position:absolute;z-index:8;right:0;bottom:calc(104px + env(safe-area-inset-bottom));
   display:flex;flex-direction:column;align-items:center;gap:8px;
   padding:13px 9px;border-radius:15px 0 0 15px;
   background:rgba(11,18,32,.52);color:#eaf1ff;border:1px solid var(--dark-line);border-right:0;
@@ -234,7 +235,7 @@ body.tool-draw .room{pointer-events:none}
 .map-tab:hover .mt-arw{color:#fff}
 
 .mini-map-wrap{
-  position:absolute;z-index:7;right:18px;bottom:20px;width:260px;border-radius:18px;padding:10px;
+  position:absolute;z-index:7;right:calc(18px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));width:260px;border-radius:18px;padding:10px;
   background:rgba(255,255,255,.24);border:1px solid rgba(255,255,255,.34);
   -webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);
   box-shadow:0 16px 46px rgba(0,0,0,.4),var(--hi-dark);
@@ -301,13 +302,51 @@ kbd{background:rgba(255,255,255,.7);border:1px solid rgba(23,33,47,.16);border-b
   .map-tab{bottom:118px}
 }
 @media(max-width:900px){
-  #editView{grid-template-columns:1fr;height:auto;overflow:visible}
-  .left-panel{overflow:visible}
+  #editView{grid-template-columns:minmax(0,1fr);height:auto;overflow:visible}
+  .left-panel,.right-panel{min-width:0;overflow:visible}
   .pano-stage{min-height:300px}
   .topbar{flex-wrap:wrap;height:auto;padding:10px 12px}
   .actions{margin-left:0;flex-wrap:wrap}
-  .mini-map-wrap{width:180px;bottom:112px;right:12px}
-  .map-tab{bottom:112px}
+  .mini-map-wrap{width:180px;bottom:calc(112px + env(safe-area-inset-bottom));right:calc(12px + env(safe-area-inset-right))}
+  .map-tab{bottom:calc(112px + env(safe-area-inset-bottom))}
+}
+/* 手机竖屏：控件缩小、贴安全区 */
+@media(max-width:600px){
+  #btnToggleMap{display:none}   /* 有右侧拉手角标，顶部这个按钮省掉 */
+  .hud.top-left{left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top))}
+  .hud.top-right{right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top))}
+  .hud .chip{padding:6px 11px;border-radius:12px}
+  .hud .chip.main{font-size:13.5px;max-width:58vw}
+  .hud .chip.sub{font-size:11px}
+  .hud button{padding:6px 11px;font-size:12px;border-radius:12px}
+  .nav-bar{bottom:calc(16px + env(safe-area-inset-bottom));gap:7px;max-width:calc(100vw - 20px);padding:0 4px}
+  .nav-bar button{padding:9px 15px;font-size:12.5px;border-radius:22px}
+  .nav-bar button .arw{font-size:14px;margin-right:5px}
+  .mini-map-wrap{width:168px;padding:8px;border-radius:15px;bottom:calc(100px + env(safe-area-inset-bottom));right:calc(8px + env(safe-area-inset-right))}
+  .mini-head{font-size:11px;margin-bottom:5px}
+  .map-tab{bottom:calc(100px + env(safe-area-inset-bottom));padding:11px 8px;gap:6px;font-size:11px}
+  .modal-box{padding:18px;border-radius:18px;max-height:82vh}
+  .modal-box.design-box{padding:20px}
+  .design-body{font-size:13px;line-height:1.8}
+  .design-body h2{font-size:17px}
+  .design-body h3{font-size:14px}
+}
+/* 手机横屏：高度紧张，全部压缩 */
+@media(max-height:500px) and (orientation:landscape){
+  #btnToggleMap{display:none}
+  .hud.top-left{left:calc(10px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top))}
+  .hud.top-right{right:calc(10px + env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top))}
+  .hud .chip{padding:5px 10px;border-radius:11px}
+  .hud .chip.main{font-size:12.5px;max-width:46vw}
+  .hud .chip.sub{display:none}
+  .hud button{padding:5px 10px;font-size:11.5px;border-radius:11px}
+  .nav-bar{bottom:calc(10px + env(safe-area-inset-bottom));gap:6px}
+  .nav-bar button{padding:7px 13px;font-size:12px;border-radius:20px}
+  .mini-map-wrap{width:148px;padding:7px;bottom:calc(10px + env(safe-area-inset-bottom));right:calc(10px + env(safe-area-inset-right))}
+  .mini-head{font-size:10px;margin-bottom:4px}
+  .map-tab{bottom:calc(60px + env(safe-area-inset-bottom));padding:9px 7px;font-size:10.5px}
+  .map-tab .mt-arw{font-size:15px}
+  .map-tab .mt-ico{font-size:13px}
 }
 </style>
 </head>
@@ -481,6 +520,7 @@ function createPanoViewer(canvas, flatImg){
   var gl=null, prog=null, tex=null, U={}, ready=false, dirty=true;
   var yaw=0, pitch=0, fov=72*Math.PI/180, flat=false;
   var dragging=false, lastX=0, lastY=0, panX=0, panY=0, zoom=1;
+  var pts=new Map(), pinch0=0, pinchFov0=0, autoFov=true;
   var curSrc=null;
 
   function compile(type, src){
@@ -522,10 +562,21 @@ function createPanoViewer(canvas, flatImg){
     gl.uniform1i(U.tex,0);
   }
 
+  /* 竖屏时保持水平视野不低于 58°，避免手机上像被裁成一条 */
+  function fitFov(){
+    var a=canvas.width/Math.max(1,canvas.height);
+    if(a<=0.05)return;
+    var hMin=58*Math.PI/180;
+    var v=2*Math.atan(Math.tan(hMin/2)/a);
+    fov=Math.min(Math.max(72*Math.PI/180,v),100*Math.PI/180);
+  }
   function resize(){
     var dpr=Math.min(window.devicePixelRatio||1,2);
     var w=Math.max(1,Math.round(canvas.clientWidth*dpr)), h=Math.max(1,Math.round(canvas.clientHeight*dpr));
-    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;dirty=true;}
+    if(canvas.width!==w||canvas.height!==h){
+      canvas.width=w;canvas.height=h;dirty=true;
+      if(autoFov)fitFov();
+    }
   }
   function tick(){
     if(!flat&&gl&&ready&&dirty){
@@ -553,7 +604,7 @@ function createPanoViewer(canvas, flatImg){
     curSrc=src||null; flat=!!isFlat;
     canvas.style.display=flat?'none':'block';
     flatImg.style.display=flat?'block':'none';
-    yaw=0; pitch=0; fov=72*Math.PI/180; panX=0; panY=0; zoom=1; applyFlat();
+    yaw=0; pitch=0; autoFov=true; fitFov(); panX=0; panY=0; zoom=1; applyFlat();
     if(flat){ flatImg.src=src||''; }
     else if(gl&&src){
       ready=false; dirty=true;
@@ -568,21 +619,54 @@ function createPanoViewer(canvas, flatImg){
       im.src=src;
     }
   }
-  function reset(){ yaw=0;pitch=0;fov=72*Math.PI/180;panX=0;panY=0;zoom=1;applyFlat();dirty=true; }
+  function reset(){ yaw=0;pitch=0;panX=0;panY=0;zoom=1;autoFov=true;fitFov();applyFlat();dirty=true; }
+  function twoPts(){
+    var a=null,b=null;
+    pts.forEach(function(v){ if(!a)a=v; else if(!b)b=v; });
+    return (a&&b)?[a,b]:null;
+  }
+  function dist2(p){
+    return Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
+  }
   function onDown(e){
-    if(!curSrc)return; dragging=true; lastX=e.clientX; lastY=e.clientY;
+    if(!curSrc)return;
+    pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
     try{e.currentTarget.setPointerCapture(e.pointerId);}catch(x){}
+    if(pts.size===1){ dragging=true; lastX=e.clientX; lastY=e.clientY; }
+    else if(pts.size===2){
+      dragging=false;
+      pinch0=dist2(twoPts()); pinchFov0=fov;
+    }
     e.preventDefault();
   }
   function onMove(e){
-    if(!dragging||!curSrc)return;
+    if(!curSrc||!pts.has(e.pointerId))return;
+    pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pts.size>=2){
+      var p=twoPts(), d=p?dist2(p):0;
+      if(pinch0>0&&d>0){
+        fov=Math.max(22*Math.PI/180,Math.min(105*Math.PI/180,pinchFov0*pinch0/d));
+        autoFov=false; dirty=true;
+      }
+      e.preventDefault(); return;
+    }
+    if(!dragging)return;
     var dx=e.clientX-lastX, dy=e.clientY-lastY; lastX=e.clientX; lastY=e.clientY;
     if(flat){ panX+=dx; panY+=dy; applyFlat(); }
     else { yaw+=dx*0.0042; pitch=Math.max(-1.45,Math.min(1.45,pitch+dy*0.0042)); dirty=true; }
   }
-  function onUp(){ dragging=false; }
+  function onUp(e){
+    pts.delete(e.pointerId);
+    if(pts.size<2)pinch0=0;
+    if(pts.size===0){dragging=false;}
+    else if(pts.size===1){
+      var only=null; pts.forEach(function(v){only=v;});
+      if(only){dragging=true;lastX=only.x;lastY=only.y;}
+    }
+  }
   function onWheel(e){
     if(!curSrc)return; e.preventDefault();
+    autoFov=false;
     if(flat){ zoom=Math.max(0.6,Math.min(6,zoom*Math.exp(-e.deltaY*0.0012))); applyFlat(); }
     else { fov=Math.max(20*Math.PI/180,Math.min(105*Math.PI/180,fov*Math.exp(e.deltaY*0.001))); dirty=true; }
   }
@@ -651,7 +735,8 @@ var selectedId=currentId;
 var tool='draw';
 var pendingRoomId=null;
 var saveTimer=null;
-var mapOpen=true;   /* 户型导航是否展开；收起后留右侧拉手角标 */
+var mapOpen=window.innerWidth>=700;   /* 手机上默认收起，画面更干净；右边缘拉手可展开 */
+var mapTouched=false;                 /* 用户手动开合过，就不再按屏宽自动收起 */
 
 /* ---------- 通用 UI ---------- */
 var toastTimer=null;
@@ -706,10 +791,12 @@ function updatePreview(){
   editViewer.setImage(r&&r.pano?r.pano:null,state.projection==='flat');
 }
 function mapAvailable(){return !state.singleMode&&!!getBase()&&state.rooms.length>1;}
+function mapWantedOpen(){ return mapTouched?mapOpen:(window.innerWidth>=700&&window.innerHeight>=480); }
 function applyMapState(showMap){
   var wrap=$('miniWrap'), tab=$('mapTab');
-  wrap.hidden=!(showMap&&mapOpen);
-  tab.hidden=!(showMap&&!mapOpen);
+  var open=mapWantedOpen();
+  wrap.hidden=!(showMap&&open);
+  tab.hidden=!(showMap&&!open);
 }
 function updateView(){
   var r=activeRoom();
@@ -1152,9 +1239,13 @@ $('btnResetView').addEventListener('click',function(){editViewer.reset();});
 function fullscreen(el){ if(document.fullscreenElement)document.exitFullscreen(); else if(el.requestFullscreen)el.requestFullscreen(); }
 $('btnPreviewFull').addEventListener('click',function(){fullscreen($('editStage'));});
 $('btnViewFull').addEventListener('click',function(){fullscreen(document.documentElement);});
-$('btnToggleMap').addEventListener('click',function(){ mapOpen=!mapOpen; applyMapState(mapAvailable()); });
-$('btnCloseMap').addEventListener('click',function(){ mapOpen=false; applyMapState(mapAvailable()); });
-$('mapTab').addEventListener('click',function(){ mapOpen=true; applyMapState(mapAvailable()); });
+/* iOS Safari 不支持元素全屏，隐藏按钮免得点了没反应 */
+if(!document.documentElement.requestFullscreen){$('btnViewFull').hidden=true;}
+$('btnToggleMap').addEventListener('click',function(){ mapTouched=true; mapOpen=!mapWantedOpen(); applyMapState(mapAvailable()); });
+$('btnCloseMap').addEventListener('click',function(){ mapTouched=true; mapOpen=false; applyMapState(mapAvailable()); });
+$('mapTab').addEventListener('click',function(){ mapTouched=true; mapOpen=true; applyMapState(mapAvailable()); });
+/* 旋屏 / 改窗口大小时，未手动开合过的按新宽度重算（手机上自动收起） */
+window.addEventListener('resize',function(){ applyMapState(mapAvailable()); });
 $('btnCloseDesign').addEventListener('click',closeDesign);
 $('designModal').addEventListener('click',function(e){if(e.target===$('designModal'))closeDesign();});
 $('btnPreviewDesign').addEventListener('click',openDesign);
@@ -1176,6 +1267,10 @@ if(EMBEDDED){
   document.body.classList.add('embedded');
   setMode('view');
   if(!state.title)state.title='全景看房';
+  /* 触屏设备给一句操作提示，3 秒自动消失 */
+  if('ontouchstart' in window||navigator.maxTouchPoints>0){
+    setTimeout(function(){toast('单指拖动环视 · 双指缩放');},700);
+  }
 }else{
   setMode('edit');
 }

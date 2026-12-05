@@ -8,7 +8,7 @@ description_en: "Approval-gated pipeline: floorplan → 3D bird's-eye → per-ro
 category: design
 agent_created: true
 allowed-tools: Read,Write,Edit,Bash,Glob,Grep,ViewImage,present_files,AskUserQuestion
-version: 1.8.0
+version: 1.9.0
 ---
 
 # 户型图生装修效果图
@@ -722,6 +722,11 @@ present_files(files=[
 推送语三句：**出了几间 → 拖一圈看看接缝和体感 → 要不要调**。
 例：`客厅全景出好了，上面点开可以左右拖。转到电视墙那面接缝基本看不出，你看看体感对不对？`
 **不要说**"和实拍一样"（铁律 11）。
+
+**成品页的定位要说清**：`05_全景/全景看房.html` 是**这个项目专用的游览页**——
+只有看的能力（编辑入口、导入导出全部隐藏），客户拿到后只能环视和切空间。
+电脑和手机都自适应：手机上小地图自动收起、单指环视、双指缩放，横屏也做了压缩布局。
+发给客户时**只说"发你一个网页，手机点开就能看"**，不要让他去找"编辑"。
 
 ### 3.5.6 然后才进节点 4
 

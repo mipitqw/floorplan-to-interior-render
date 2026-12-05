@@ -369,7 +369,8 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
     print(f"\n✓ {out}  ({out.stat().st_size/1048576:.1f}MB)")
-    print("  双击打开即可拖动环视；发给客户时连同这个 html 一起发，不用带图片目录。")
+    print("  这是本项目的专用游览页：只有环视/切空间，没有编辑入口。")
+    print("  电脑双击打开；手机上直接发这个 html，微信里点开就能看（单指转、双指缩放）。")
 
 
 if __name__ == "__main__":
