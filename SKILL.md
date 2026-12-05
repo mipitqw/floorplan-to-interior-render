@@ -8,7 +8,7 @@ description_en: "Approval-gated pipeline: floorplan → 3D bird's-eye → per-ro
 category: design
 agent_created: true
 allowed-tools: Read,Write,Edit,Bash,Glob,Grep,ViewImage,present_files,AskUserQuestion
-version: 1.7.0
+version: 1.8.0
 ---
 
 # 户型图生装修效果图
@@ -685,8 +685,13 @@ python ~/.workbuddy/skills/floorplan-to-interior-render/scripts/build_pano_tour.
   --dir 05_全景 --out 05_全景/全景看房.html \
   --title "<项目名> · <风格> · 全景" \
   --bird 02_鸟瞰/01_鸟瞰.png \
-  --plan 00_原图/plan.png --rooms 05_全景/rooms.json
+  --plan 00_原图/plan.png --rooms 05_全景/rooms.json \
+  --design 04_文案/设计构思.md
 ```
+
+`--design` 是**选填**：给了，成品浏览页底部会多一个「设计介绍」按钮，点开是玻璃弹框；
+没给就不出现。文案在节点 4 才写的话，**写完重跑一次这条命令**（几秒，只做注入，不重新生成全景），
+把按钮补进去——别为了加个按钮重出全景图。
 
 **导航底图用鸟瞰图**（不是平面图）：`--bird` 指向 `02_鸟瞰/` 里**你验收通过的那一版**。
 出过多个版本就多传几次 `--bird`，第一张默认作导航底图，编辑页可点缩略图切换，成品固定用选定的那版。
@@ -733,6 +738,19 @@ present_files(files=[
 - **有参考图时**：配色与材质的说法必须和 `03_参考图分析.md` 一致（写"奶油白 + 浅橡木宽板"，
   不要写风格清单里的通用话术），否则文案和图对不上。
 - 存 `04_文案/设计构思.md`，标题带风格名。
+
+**写完文案，如果之前做过全景看房页，记得补一次打包**：
+
+```bash
+python ~/.workbuddy/skills/floorplan-to-interior-render/scripts/build_pano_tour.py \
+  --dir 05_全景 --out 05_全景/全景看房.html \
+  --title "<项目名> · <风格> · 全景" \
+  --bird 02_鸟瞰/01_鸟瞰.png --rooms 05_全景/rooms.json \
+  --design 04_文案/设计构思.md
+```
+
+加上 `--design` 后，看房页底部会多一个「设计介绍」按钮，点开是悬浮弹框——
+客户不用退出去翻文档，一边环视一边看你的设计说明。没做全景就不管这步。
 
 **📤 最后推一次全案总览 + 文案**（跨目录混排用重复 `--dir`）：
 

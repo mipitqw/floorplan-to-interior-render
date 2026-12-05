@@ -201,7 +201,7 @@ body.tool-draw .room{pointer-events:none}
   box-shadow:0 8px 26px rgba(0,0,0,.3),var(--hi-dark);
 }
 .hud button:hover{background:rgba(30,41,59,.62);border-color:rgba(255,255,255,.42);box-shadow:0 10px 30px rgba(0,0,0,.36),var(--hi-dark)}
-.nav-bar{position:absolute;z-index:6;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:9px;flex-wrap:wrap;justify-content:center;max-width:min(92vw,900px)}
+.nav-bar{position:absolute;z-index:6;left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:9px;flex-wrap:wrap;justify-content:center;max-width:min(58vw,700px)}
 .nav-bar button{
   background:var(--dark-glass);color:#fff;border:1px solid var(--dark-line);border-radius:26px;padding:9px 18px;font-size:13px;font-weight:600;
   -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
@@ -210,8 +210,31 @@ body.tool-draw .room{pointer-events:none}
 .nav-bar button:hover{background:linear-gradient(135deg,rgba(74,123,255,.9),rgba(124,92,255,.9));border-color:rgba(255,255,255,.4);box-shadow:0 10px 30px rgba(74,123,255,.4),var(--hi-dark)}
 .nav-bar button .arw{color:#a8c4ff;margin-right:6px;font-size:16px;line-height:1}
 .nav-bar button:hover .arw{color:#fff}
+.nav-bar button.design-btn{
+  background:linear-gradient(135deg,rgba(47,107,255,.5),rgba(124,92,255,.5));
+  border-color:rgba(255,255,255,.34);
+}
+.nav-bar button.design-btn:hover{background:linear-gradient(135deg,rgba(47,107,255,.92),rgba(124,92,255,.92))}
+
+/* 收起后贴在右边缘的拉手角标 */
+.map-tab{
+  position:absolute;z-index:8;right:0;bottom:104px;
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  padding:13px 9px;border-radius:15px 0 0 15px;
+  background:rgba(11,18,32,.52);color:#eaf1ff;border:1px solid var(--dark-line);border-right:0;
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+  box-shadow:-8px 12px 32px rgba(0,0,0,.34),var(--hi-dark);
+  font-size:12px;font-weight:600;cursor:pointer;line-height:1;
+  transition:padding .18s,background .18s,transform .18s;
+}
+.map-tab:hover{background:rgba(47,107,255,.68);padding-left:12px;transform:translateX(-2px)}
+.map-tab .mt-txt{writing-mode:vertical-rl;letter-spacing:2.5px;line-height:1.1;color:#eef4ff}
+.map-tab .mt-ico{font-size:15px;line-height:1}
+.map-tab .mt-arw{font-size:18px;line-height:1;color:#a8c4ff}
+.map-tab:hover .mt-arw{color:#fff}
+
 .mini-map-wrap{
-  position:absolute;z-index:7;right:18px;bottom:84px;width:260px;border-radius:18px;padding:10px;
+  position:absolute;z-index:7;right:18px;bottom:20px;width:260px;border-radius:18px;padding:10px;
   background:rgba(255,255,255,.24);border:1px solid rgba(255,255,255,.34);
   -webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);
   box-shadow:0 16px 46px rgba(0,0,0,.4),var(--hi-dark);
@@ -248,14 +271,43 @@ body.tool-draw .room{pointer-events:none}
 .modal-box ol,.modal-box ul{padding-left:20px;margin:6px 0}
 .modal-head{display:flex;align-items:center}
 .modal-head button{margin-left:auto}
+.modal-box.design-box{max-width:780px;padding:26px 30px}
+.design-body{font-size:13.5px;color:#38465c;line-height:1.85}
+.design-body h2{margin:0 0 14px;font-size:19px;color:#16233a;letter-spacing:.2px}
+.design-body h3{margin:20px 0 8px;font-size:15px;color:var(--accent)}
+.design-body h4{margin:16px 0 6px;font-size:13.5px;color:#2b3b55}
+.design-body p{margin:0 0 10px}
+.design-body ul,.design-body ol{margin:6px 0 12px;padding-left:22px}
+.design-body li{margin:3px 0}
+.design-body strong{color:#16233a}
+.design-body code{background:rgba(47,107,255,.1);border-radius:5px;padding:1px 5px;font-size:12.5px}
+.design-body .empty{color:var(--muted)}
+textarea{
+  width:100%;min-height:118px;resize:vertical;border:1px solid var(--line);border-radius:var(--radius-sm);
+  padding:10px 12px;font:13px/1.7 inherit;color:var(--text);outline:none;
+  background:rgba(255,255,255,.66);box-shadow:var(--hi);
+}
+textarea:focus{border-color:rgba(47,107,255,.5);background:#fff;box-shadow:0 0 0 3px rgba(47,107,255,.14),var(--hi)}
 kbd{background:rgba(255,255,255,.7);border:1px solid rgba(23,33,47,.16);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:11px}
+@media(max-width:1400px){
+  .mini-map-wrap{width:230px}
+}
+@media(max-width:1200px){
+  .mini-map-wrap{width:200px}
+}
+@media(max-width:1100px){
+  .nav-bar{max-width:92vw}
+  .mini-map-wrap{width:200px;bottom:118px}
+  .map-tab{bottom:118px}
+}
 @media(max-width:900px){
   #editView{grid-template-columns:1fr;height:auto;overflow:visible}
   .left-panel{overflow:visible}
   .pano-stage{min-height:300px}
   .topbar{flex-wrap:wrap;height:auto;padding:10px 12px}
   .actions{margin-left:0;flex-wrap:wrap}
-  .mini-map-wrap{width:200px;bottom:76px}
+  .mini-map-wrap{width:180px;bottom:112px;right:12px}
+  .map-tab{bottom:112px}
 }
 </style>
 </head>
@@ -321,6 +373,19 @@ kbd{background:rgba(255,255,255,.7);border:1px solid rgba(23,33,47,.16);border-b
       </div>
       <p class="hint">房间边界贴近（约 3% 图宽以内）且有重叠边时会自动判定为相邻，可勾选关闭或手动补连。</p>
     </div>
+
+    <div class="card" id="designCard">
+      <div class="card-title"><span class="step">4</span> 设计介绍
+        <span style="font-weight:400;color:#9ca3af;font-size:11px">选填 · 填了浏览页才会出现按钮</span>
+      </div>
+      <textarea id="designText" placeholder="粘贴设计概念文案。支持：# 大标题、## 小标题、- 列表、1. 编号、**粗体**"></textarea>
+      <div class="toolrow">
+        <button id="btnPreviewDesign">预览弹框</button>
+        <button id="btnClearDesign" class="ghost">清空</button>
+        <span class="hint" style="margin:0 0 0 auto;align-self:center" id="designCount"></span>
+      </div>
+      <p class="hint">这段文案会在浏览页底部多出一个「设计介绍」按钮，点开以悬浮弹框展示；导出独立网页时一起带走。</p>
+    </div>
   </section>
 
   <section class="right-panel">
@@ -363,8 +428,11 @@ kbd{background:rgba(255,255,255,.7);border:1px solid rgba(23,33,47,.16);border-b
     <button id="btnBackEdit" class="backedit">✎ 编辑</button>
   </div>
   <div class="nav-bar" id="navBar"></div>
+  <button class="map-tab" id="mapTab" hidden title="展开户型导航">
+    <span class="mt-arw">‹</span><span class="mt-txt">户型导航</span><span class="mt-ico">🗺</span>
+  </button>
   <div class="mini-map-wrap" id="miniWrap" hidden>
-    <div class="mini-head">户型导航<span class="mini-tag" id="miniTag"></span> <button id="btnCloseMap" title="关闭">×</button></div>
+    <div class="mini-head">户型导航<span class="mini-tag" id="miniTag"></span> <button id="btnCloseMap" title="收起">›</button></div>
     <div class="mini-map" id="miniMap"></div>
   </div>
   <div class="fade" id="fade"></div>
@@ -388,7 +456,9 @@ kbd{background:rgba(255,255,255,.7);border:1px solid rgba(23,33,47,.16);border-b
     </ol>
     <h3>② 只有一张图：单图模式</h3>
     <p>勾选「仅展示单图」，上传一张图片即可。360° 全景选「360° 全景」投影；普通照片选「平面单图」投影，可滚轮缩放、拖动平移。</p>
-    <h3>③ 保存与分享</h3>
+    <h3>③ 设计介绍（选填）</h3>
+    <p>第 4 张卡片里粘贴设计构思文案（支持 <b>#</b> 标题、<b>-</b> 列表、<b>**粗体**</b>）。填了之后，浏览页底部会多一个「设计介绍」按钮，点开是悬浮弹框。留空则不出现该按钮。</p>
+    <h3>④ 保存与分享</h3>
     <ul>
       <li>编辑内容自动保存在本机浏览器。</li>
       <li>「导出项目」得到 .json 备份，可再导入继续编辑。</li>
@@ -396,6 +466,12 @@ kbd{background:rgba(255,255,255,.7);border:1px solid rgba(23,33,47,.16);border-b
     </ul>
     <h3>操作快捷键</h3>
     <p><kbd>拖动</kbd> 环视 / 平移　<kbd>滚轮</kbd> 缩放　<kbd>双击</kbd> 重置视角　<kbd>Esc</kbd> 关闭弹窗</p>
+  </div>
+</div>
+<div class="modal" id="designModal" hidden>
+  <div class="modal-box design-box">
+    <div class="modal-head"><h2>设计介绍</h2><button id="btnCloseDesign">✕ 关闭</button></div>
+    <div class="design-body" id="designBody"></div>
   </div>
 </div>
 
@@ -529,7 +605,7 @@ var KEY='pano-tour-v1';
 var EMBEDDED=!!$('embedded-tour');
 var PALETTE=['#2563eb','#059669','#d97706','#db2777','#7c3aed','#0891b2','#65a30d','#dc2626'];
 
-function defaults(){return{title:'全景看房',floorplan:null,bases:[],navBaseId:null,rooms:[],links:[],singleMode:false,projection:'pano',startRoomId:null};}
+function defaults(){return{title:'全景看房',floorplan:null,bases:[],navBaseId:null,rooms:[],links:[],singleMode:false,projection:'pano',startRoomId:null,design:''};}
 function clone(o){return JSON.parse(JSON.stringify(o));}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
@@ -575,6 +651,7 @@ var selectedId=currentId;
 var tool='draw';
 var pendingRoomId=null;
 var saveTimer=null;
+var mapOpen=true;   /* 户型导航是否展开；收起后留右侧拉手角标 */
 
 /* ---------- 通用 UI ---------- */
 var toastTimer=null;
@@ -628,6 +705,12 @@ function updatePreview(){
   if(r)$('editBadge').textContent=r.name+'　·　'+(state.projection==='flat'?'平面单图':'360° 全景');
   editViewer.setImage(r&&r.pano?r.pano:null,state.projection==='flat');
 }
+function mapAvailable(){return !state.singleMode&&!!getBase()&&state.rooms.length>1;}
+function applyMapState(showMap){
+  var wrap=$('miniWrap'), tab=$('mapTab');
+  wrap.hidden=!(showMap&&mapOpen);
+  tab.hidden=!(showMap&&!mapOpen);
+}
 function updateView(){
   var r=activeRoom();
   $('viewTitle').textContent=state.title||'全景看房';
@@ -636,8 +719,9 @@ function updateView(){
   $('viewMsg').hidden=!!(r&&r.pano);
   viewViewer.setImage(r&&r.pano?r.pano:null,state.projection==='flat');
   renderNav(); renderMiniMap();
-  var showMap=!state.singleMode&&!!getBase()&&state.rooms.length>1;
-  $('btnToggleMap').hidden=!showMap; $('miniWrap').hidden=!showMap;
+  var showMap=mapAvailable();
+  $('btnToggleMap').hidden=!showMap;
+  applyMapState(showMap);
   document.querySelector('.backedit').hidden=EMBEDDED;
 }
 
@@ -831,19 +915,30 @@ function renderLinks(){
     box.appendChild(row);
   });
 }
+function hasDesign(){return String(state.design==null?'':state.design).trim().length>0;}
 function renderNav(){
   var bar=$('navBar'); bar.innerHTML='';
-  if(state.singleMode)return;
-  var cur=roomById(currentId); if(!cur)return;
-  state.links.filter(function(l){return l.enabled&&(l.a===currentId||l.b===currentId);}).forEach(function(l){
-    var other=roomById(l.a===currentId?l.b:l.a); if(!other||!other.pano)return;
-    var dx=(other.x+other.w/2)-(cur.x+cur.w/2), dy=(other.y+other.h/2)-(cur.y+cur.h/2);
-    var arw=Math.abs(dx)>Math.abs(dy)?(dx>0?'→':'←'):(dy>0?'↓':'↑');
-    var btn=document.createElement('button');
-    btn.innerHTML='<span class="arw">'+arw+'</span>'+esc(other.name);
-    btn.addEventListener('click',function(){switchRoom(other.id);});
-    bar.appendChild(btn);
-  });
+  if(!state.singleMode){
+    var cur=roomById(currentId);
+    if(cur){
+      state.links.filter(function(l){return l.enabled&&(l.a===currentId||l.b===currentId);}).forEach(function(l){
+        var other=roomById(l.a===currentId?l.b:l.a); if(!other||!other.pano)return;
+        var dx=(other.x+other.w/2)-(cur.x+cur.w/2), dy=(other.y+other.h/2)-(cur.y+cur.h/2);
+        var arw=Math.abs(dx)>Math.abs(dy)?(dx>0?'→':'←'):(dy>0?'↓':'↑');
+        var btn=document.createElement('button');
+        btn.innerHTML='<span class="arw">'+arw+'</span>'+esc(other.name);
+        btn.addEventListener('click',function(){switchRoom(other.id);});
+        bar.appendChild(btn);
+      });
+    }
+  }
+  if(hasDesign()){
+    var db=document.createElement('button');
+    db.className='design-btn';
+    db.innerHTML='<span class="arw">📄</span>设计介绍';
+    db.addEventListener('click',openDesign);
+    bar.appendChild(db);
+  }
 }
 function renderMiniMap(){
   var box=$('miniMap'); box.innerHTML='';
@@ -865,6 +960,45 @@ function switchRoom(id){
   $('fade').classList.add('on');
   setTimeout(function(){ currentId=id; updateView(); renderRoomList(); renderFloor(); save(); $('fade').classList.remove('on'); },170);
 }
+
+/* ---------- 设计介绍（简易 Markdown → HTML） ---------- */
+function inlineMd(s){
+  return esc(s)
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+    .replace(/`([^`]+)`/g,'<code>$1</code>');
+}
+function renderDesign(text){
+  var lines=String(text==null?'':text).replace(/\r/g,'').split('\n');
+  var out=[], buf=[], list=null;
+  function flushP(){ if(buf.length){ out.push('<p>'+inlineMd(buf.join(' '))+'</p>'); buf=[]; } }
+  function flushList(){ if(list){ out.push('</'+list+'>'); list=null; } }
+  lines.forEach(function(raw){
+    var line=raw.trim();
+    if(!line){ flushP(); flushList(); return; }
+    var m;
+    if((m=line.match(/^(#{1,4})\s+(.*)$/))){
+      flushP(); flushList();
+      var lv=Math.min(4,m[1].length+1);
+      out.push('<h'+lv+'>'+inlineMd(m[2])+'</h'+lv+'>');
+    }else if((m=line.match(/^[-*·•]\s+(.*)$/))){
+      flushP(); if(list!=='ul'){flushList(); out.push('<ul>'); list='ul';}
+      out.push('<li>'+inlineMd(m[1])+'</li>');
+    }else if((m=line.match(/^\d+[.)、]\s*(.+)$/))){
+      flushP(); if(list!=='ol'){flushList(); out.push('<ol>'); list='ol';}
+      out.push('<li>'+inlineMd(m[1])+'</li>');
+    }else{
+      flushList(); buf.push(line);
+    }
+  });
+  flushP(); flushList();
+  return out.join('\n');
+}
+function openDesign(){
+  var body=$('designBody');
+  body.innerHTML=hasDesign()?renderDesign(state.design):'<p class="empty">还没有填写设计介绍。</p>';
+  $('designModal').hidden=false;
+}
+function closeDesign(){$('designModal').hidden=true;}
 
 /* ---------- 上传 ---------- */
 function wantPano(id){ pendingRoomId=id||selectedId||state.rooms[0]&&state.rooms[0].id; $('filePano').click(); }
@@ -949,12 +1083,19 @@ bindDrop($('floorDrop'),'fileFloor');
 bindDrop($('editStage'),'filePano');
 
 /* ---------- 全局渲染 ---------- */
+function syncDesign(){
+  var ta=$('designText');
+  if(ta&&ta.value!==String(state.design||''))ta.value=state.design||'';
+  var c=$('designCount');
+  if(c){ var n=String(state.design||'').replace(/\s+/g,'').length; c.textContent=n?n+' 字':'未填写'; }
+}
 function renderAll(){
   refreshLinks();
   $('projTitle').value=state.title||'全景看房';
   $('projection').value=state.projection||'pano';
   $('chkSingle').checked=!!state.singleMode;
   $('floorCard').hidden=!!state.singleMode; $('linkCard').hidden=!!state.singleMode;
+  syncDesign();
   renderBaseStrip(); renderFloor(); renderRoomList(); renderLinks(); updatePreview(); updateView();
 }
 function setMode(m){
@@ -985,7 +1126,7 @@ $('btnExportHtml').addEventListener('click',function(){
 $('btnHelp').addEventListener('click',function(){$('helpModal').hidden=false;});
 $('btnCloseHelp').addEventListener('click',function(){$('helpModal').hidden=true;});
 $('helpModal').addEventListener('click',function(e){if(e.target===$('helpModal'))$('helpModal').hidden=true;});
-document.addEventListener('keydown',function(e){if(e.key==='Escape')$('helpModal').hidden=true;});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){$('helpModal').hidden=true;closeDesign();}});
 document.querySelectorAll('.tab').forEach(function(t){t.addEventListener('click',function(){setMode(t.dataset.mode);});});
 $('btnBackEdit').addEventListener('click',function(){setMode('edit');});
 $('toolDraw').addEventListener('click',function(){setTool('draw');});
@@ -1011,8 +1152,17 @@ $('btnResetView').addEventListener('click',function(){editViewer.reset();});
 function fullscreen(el){ if(document.fullscreenElement)document.exitFullscreen(); else if(el.requestFullscreen)el.requestFullscreen(); }
 $('btnPreviewFull').addEventListener('click',function(){fullscreen($('editStage'));});
 $('btnViewFull').addEventListener('click',function(){fullscreen(document.documentElement);});
-$('btnToggleMap').addEventListener('click',function(){ $('miniWrap').hidden=!$('miniWrap').hidden; });
-$('btnCloseMap').addEventListener('click',function(){$('miniWrap').hidden=true;});
+$('btnToggleMap').addEventListener('click',function(){ mapOpen=!mapOpen; applyMapState(mapAvailable()); });
+$('btnCloseMap').addEventListener('click',function(){ mapOpen=false; applyMapState(mapAvailable()); });
+$('mapTab').addEventListener('click',function(){ mapOpen=true; applyMapState(mapAvailable()); });
+$('btnCloseDesign').addEventListener('click',closeDesign);
+$('designModal').addEventListener('click',function(e){if(e.target===$('designModal'))closeDesign();});
+$('btnPreviewDesign').addEventListener('click',openDesign);
+$('btnClearDesign').addEventListener('click',function(){
+  if(!$('designText').value){return;}
+  $('designText').value=''; state.design=''; syncDesign(); renderNav(); save(); toast('设计介绍已清空');
+});
+$('designText').addEventListener('input',function(){ state.design=this.value; syncDesign(); renderNav(); save(); });
 $('btnAddLink').addEventListener('click',function(){
   var a=$('linkA').value,b=$('linkB').value; if(!a||!b||a===b){toast('请选择两个不同的空间');return;}
   if(state.links.some(function(l){return linkKey(l.a,l.b)===linkKey(a,b);})){toast('这两个空间已经连接');return;}

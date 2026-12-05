@@ -20,7 +20,8 @@
     python build_pano_tour.py --dir 05_全景 --out 05_全景/全景看房.html \
         --title "示例项目 · 全景" \
         --bird 02_鸟瞰/01_鸟瞰_A.png --bird 02_鸟瞰/02_鸟瞰_B.png \
-        --plan 00_原图/plan.png --rooms rooms.json
+        --plan 00_原图/plan.png --rooms rooms.json \
+        --design 04_设计概念.md
 
     # 只做接缝自检，不生成网页
     python build_pano_tour.py --dir 05_全景 --check-only
@@ -33,6 +34,9 @@ rooms.json 两种写法都行：
 不写 --rooms 时，用文件名（去掉序号）当空间名，不给底图。
 坐标是按「你选定的那张底图」量的：--bird 与 --plan 共用同一套坐标，
 所以换底图后位置对不上是正常的，挑与房间划分最贴合的那张鸟瞰图即可。
+
+--design 给一份 Markdown/纯文本，会在成品浏览页底部多一个「设计介绍」按钮，
+点开是悬浮弹框。不支持表格和图片，标题/列表/粗体够用。
 """
 
 import argparse
@@ -242,6 +246,8 @@ def main():
                     help="鸟瞰效果图（可重复传多张，出过多版时都传进来）。"
                          "第一张默认作导航底图；多版都在编辑页可切换，成品固定用选定的那版")
     ap.add_argument("--rooms", help="房间清单 JSON（可选）")
+    ap.add_argument("--design", metavar="FILE",
+                    help="设计介绍文案（.md / .txt）。给了浏览页底部才会出现「设计介绍」按钮")
     ap.add_argument("--max-width", type=int, default=2048, help="单张全景压到多宽（默认 2048）")
     ap.add_argument("--quality", type=int, default=82, help="JPEG 质量（默认 82）")
     ap.add_argument("--no-blend", action="store_true",
@@ -303,7 +309,18 @@ def main():
         "singleMode": False,
         "projection": "pano",
         "startRoomId": st_rooms[0]["id"] if st_rooms else None,
+        "design": "",
     }
+
+    # ---- 设计介绍（可选）
+    if a.design:
+        dp = pathlib.Path(a.design)
+        if dp.exists():
+            txt = dp.read_text(encoding="utf-8", errors="replace").strip()
+            state["design"] = txt
+            print(f"  · 设计介绍 {len(txt)} 字  {dp.name}")
+        else:
+            print(f"  ! 设计介绍文件不存在，跳过：{a.design}")
 
     # ---- 导航底图：鸟瞰优先，户型图兜底
     bases = []
