@@ -28,6 +28,13 @@ Seedream v5.5 (TokenHub / 腾讯云) 生图客户端 —— 户型图生装修�
 
   # 5) 想看真实发出的请求
   python seedream.py --prompt "..." --image plan.png --print-curl
+
+  # 6) Logo 水印（本地后处理，不发给模型）
+  python seedream.py --logo-status              # 看当前状态（首次使用会提示未确认）
+  python seedream.py --logo-off                 # 不要水印
+  python seedream.py --set-logo D:/logo.png     # 换成自己的（自动抠白底）
+  python seedream.py --logo-default             # 恢复内置 MIND SCOPE
+  python seedream.py --logo-scale 0.09 --logo-opacity 0.92
 """
 
 import argparse
@@ -52,9 +59,14 @@ except Exception:
 API_URL = "https://tokenhub.tencentmaas.com/v1/wand/si-image/generation"
 API_KEY_ENV = "TOKENHUB_API_KEY"
 
-# 本地配置：~/.floorplan-render/config.json，内容 {"api_key": "sk-..."}
-CONFIG_DIR = Path.home() / ".floorplan-render"
-CONFIG_FILE = CONFIG_DIR / "config.json"
+# 本地配置：~/.floorplan-render/config.json（api_key + logo 状态，两个脚本共用）
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+try:
+    import branding
+except Exception:                     # 极端情况下（单文件拷走）降级为内置常量
+    branding = None
+CONFIG_DIR = branding.CONFIG_DIR if branding else Path.home() / ".floorplan-render"
+CONFIG_FILE = branding.CONFIG_FILE if branding else CONFIG_DIR / "config.json"
 
 KEY_HELP = """\
 未检测到 TokenHub API Key，无法出图。
@@ -93,12 +105,18 @@ def load_saved_key():
 
 
 def save_key(key):
-    """写入本地配置文件，并尽量收紧权限。"""
+    """写入本地配置文件（合并，别把 logo 设置冲掉）。"""
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-    CONFIG_FILE.write_text(
-        json.dumps({"api_key": key, "saved_at": time.strftime("%Y-%m-%d %H:%M:%S")},
-                   ensure_ascii=False, indent=2),
-        encoding="utf-8")
+    try:
+        data = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            data = {}
+    except Exception:
+        data = {}
+    data["api_key"] = key
+    data["saved_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    CONFIG_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2),
+                           encoding="utf-8")
     try:
         os.chmod(CONFIG_FILE, 0o600)   # 仅 POSIX 生效，Windows 忽略
     except Exception:
@@ -121,6 +139,15 @@ def mask_key(k):
     if len(k) <= 12:
         return k[:3] + "***"
     return k[:6] + "…" + k[-4:]
+
+
+def print_logo_summary():
+    """每次出完图在末尾交代一句 logo 状态；首次使用给一段可转述的提示。"""
+    if not branding:
+        return
+    lg = branding.get_logo()
+    hint = branding.first_run_hint(lg)
+    print("\n" + (hint if hint else branding.status_line(lg)))
 
 
 DEFAULT_MODEL = "seedream-image-v5.5"
@@ -500,6 +527,16 @@ def run_one(job, defaults, key, out_path, max_side=2048):
                 continue
             raise
     files = save_results(data, out_path)
+    if files and defaults.get("logo_on") and branding:
+        if job.get("pano") and not defaults.get("logo_pano"):
+            print("  · 全景图不烙水印（等距柱状会被拉歪；游览页左上角会叠加 logo）")
+        else:
+            for f in files:
+                note = branding.stamp(f, scale=defaults.get("logo_scale"),
+                                      opacity=defaults.get("logo_opacity"),
+                                      margin=defaults.get("logo_margin"))
+                if note:
+                    print(f"  ⊕ logo {note}")
     for f in files:
         print(f"  → {f}")
     return files
@@ -569,7 +606,23 @@ def main():
                    help="解除 260 万像素上限（仅在你明确要求大图时用）")
     g.add_argument("--model", default=DEFAULT_MODEL)
     g.add_argument("--format", default="png", choices=["png", "jpeg"])
-    g.add_argument("--watermark", action="store_true", help="加水印（默认不加）")
+    g.add_argument("--watermark", action="store_true", help="让模型接口加水印（默认不加）")
+
+    g = ap.add_argument_group("Logo 水印（本地后处理，不发给模型）")
+    g.add_argument("--logo-status", action="store_true", help="查看 logo 当前状态后退出")
+    g.add_argument("--logo-confirm", action="store_true",
+                   help="确认沿用当前 logo 设置（首次使用问过用户后跑这条）")
+    g.add_argument("--logo-on", action="store_true", help="打开 logo 并记为已确认")
+    g.add_argument("--logo-off", action="store_true", help="关闭 logo 并记为已确认")
+    g.add_argument("--set-logo", metavar="IMG",
+                   help="换成自己的 logo 图片（自动抠白底、存进本地配置、并启用）")
+    g.add_argument("--logo-default", action="store_true", help="恢复内置 MIND SCOPE logo")
+    g.add_argument("--logo-scale", type=float, help="水印宽度占图宽，默认 0.09")
+    g.add_argument("--logo-opacity", type=float, help="水印不透明度，默认 0.92")
+    g.add_argument("--logo-margin", type=float, help="距左边/下边的边距，占图宽，默认 0.028")
+    g.add_argument("--no-logo", action="store_true", help="本次出图不加水印（不改配置）")
+    g.add_argument("--logo-pano", action="store_true",
+                   help="全景图也烙水印（默认不烙，改由游览页左上角叠加）")
     g.add_argument("--key", default=None,
                    help="临时指定 API Key（优先级最高；长期配置请用 --set-key）")
     g.add_argument("--set-key", metavar="KEY",
@@ -599,6 +652,39 @@ def main():
 
     api_key = resolve_key(a.key)
 
+    # ---------- Logo 设置（不需要 key，先处理）
+    logo_cmd = (a.logo_status or a.logo_confirm or a.logo_on or a.logo_off
+                or a.set_logo or a.logo_default)
+    if a.logo_scale is not None or a.logo_opacity is not None or a.logo_margin is not None:
+        if branding:
+            if a.logo_scale is not None:
+                branding.set_logo(scale=max(0.02, min(0.30, a.logo_scale)))
+            if a.logo_opacity is not None:
+                branding.set_logo(opacity=max(0.15, min(1.0, a.logo_opacity)))
+            if a.logo_margin is not None:
+                branding.set_logo(margin=max(0.005, min(0.15, a.logo_margin)))
+        if not (a.prompt or a.prompt_file or a.manifest):
+            logo_cmd = True
+    if logo_cmd:
+        if branding is None:
+            die("branding.py 缺失，无法管理 logo（技能目录不完整？）")
+        if a.set_logo:
+            print(branding.set_custom(a.set_logo))
+        elif a.logo_default:
+            print(branding.reset_default())
+        elif a.logo_on or a.logo_off:
+            print(branding.enable(a.logo_on))
+        elif a.logo_confirm:
+            branding.confirm_logo()
+            print("✓ 已确认沿用当前 logo 设置")
+            print(branding.status_text())
+        else:
+            print(branding.status_text())
+        return
+
+    logo_cfg = branding.get_logo() if branding else {}
+    logo_on = bool(logo_cfg.get("enabled", True)) and not a.no_logo
+
     if a.show_key:
         src = ("--key 参数" if a.key else
                f"环境变量 {API_KEY_ENV}" if os.environ.get(API_KEY_ENV) else
@@ -623,6 +709,9 @@ def main():
                 "watermark": a.watermark, "print_curl": a.print_curl,
                 "timeout": a.timeout, "retries": a.retries,
                 "img_enc": a.img_enc,
+                "logo_on": logo_on, "logo_scale": a.logo_scale,
+                "logo_opacity": a.logo_opacity, "logo_margin": a.logo_margin,
+                "logo_pano": a.logo_pano,
                 "max_px": a.max_pixels, "allow_big": a.allow_big}
 
     # ---------- 批量
@@ -694,6 +783,7 @@ def main():
             for i, msg in fails:
                 print(f"  · {i}: {msg}")
             sys.exit(2)
+        print_logo_summary()
         return
 
     # ---------- 单张
@@ -727,6 +817,8 @@ def main():
         return
 
     run_one(job, defaults, api_key, out_path, a.max_side)
+    if not a.print_curl:
+        print_logo_summary()
 
 
 if __name__ == "__main__":

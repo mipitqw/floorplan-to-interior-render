@@ -180,6 +180,42 @@ def pretty_name(stem):
     return s.strip() or stem
 
 
+def embed_logo(p, height=96, max_w=720):
+    """把 logo 压成 PNG data URL，顺便判断它是深色还是浅色（决定左上角底片颜色）。"""
+    with Image.open(p) as im:
+        im.load()
+        if im.mode in ("RGBA", "LA"):
+            im = im.convert("RGBA")
+        else:
+            try:                       # 白底图先抠成透明，否则深色界面上会是一块白板
+                sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+                import branding as B
+                im = B.key_white_bg(im)
+            except Exception:
+                im = im.convert("RGBA")
+        w, h = im.size
+        nh = height
+        nw = max(1, round(w * nh / h))
+        if nw > max_w:
+            nw, nh = max_w, max(1, round(h * max_w / w))
+        im = im.resize((nw, nh), Image.LANCZOS)
+        buf = io.BytesIO()
+        im.save(buf, "PNG", optimize=True)
+        px = im.load()
+        tot = n = 0
+        for y in range(0, nh, max(1, nh // 40)):
+            for x in range(0, nw, max(1, nw // 80)):
+                r, g, b, a = px[x, y]
+                if a < 40:
+                    continue
+                tot += 0.299 * r + 0.587 * g + 0.114 * b
+                n += 1
+    lum = (tot / n / 255.0) if n else 0.5
+    data = buf.getvalue()
+    return {"dataUrl": "data:image/png;base64," + base64.b64encode(data).decode(),
+            "light": lum > 0.55, "w": nw, "h": nh, "bytes": len(data)}
+
+
 def load_rooms(spec_path, files):
     """把 rooms.json 映射到实际文件。返回 [{name, file, x,y,w,h}]"""
     spec = json.loads(pathlib.Path(spec_path).read_text(encoding="utf-8"))
@@ -248,6 +284,9 @@ def main():
     ap.add_argument("--rooms", help="房间清单 JSON（可选）")
     ap.add_argument("--design", metavar="FILE",
                     help="设计介绍文案（.md / .txt）。给了浏览页底部才会出现「设计介绍」按钮")
+    ap.add_argument("--logo", metavar="IMG",
+                    help="游览页左上角的品牌 logo（默认读 ~/.floorplan-render 的 logo 设置）")
+    ap.add_argument("--no-logo", action="store_true", help="游览页不显示 logo")
     ap.add_argument("--max-width", type=int, default=2048, help="单张全景压到多宽（默认 2048）")
     ap.add_argument("--quality", type=int, default=82, help="JPEG 质量（默认 82）")
     ap.add_argument("--no-blend", action="store_true",
@@ -310,6 +349,7 @@ def main():
         "projection": "pano",
         "startRoomId": st_rooms[0]["id"] if st_rooms else None,
         "design": "",
+        "logo": None,
     }
 
     # ---- 设计介绍（可选）
@@ -351,6 +391,31 @@ def main():
         first_bird = next((b for b in bases if b["kind"] == "bird"), None)
         state["navBaseId"] = (first_bird or bases[0])["id"]
         print(f"  导航底图 → {next(b['name'] for b in bases if b['id'] == state['navBaseId'])}")
+
+    # ---- 品牌 logo（游览页左上角，和图片水印同源）
+    if not a.no_logo:
+        lp = None
+        if a.logo:
+            cand = pathlib.Path(a.logo)
+            if cand.exists():
+                lp = cand
+            else:
+                print(f"  ! logo 不存在，跳过：{a.logo}")
+        else:
+            try:
+                sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+                import branding as B
+                lg = B.get_logo()
+                if lg.get("enabled", True):
+                    main, lightp, _ = B.logo_files(lg)
+                    lp = lightp or main          # 深色界面优先用浅色版
+            except Exception as e:
+                print(f"  ! 读 logo 配置失败（{e}），游览页不加 logo")
+        if lp and pathlib.Path(lp).exists():
+            info = embed_logo(lp)
+            state["logo"] = {"dataUrl": info["dataUrl"], "light": info["light"]}
+            print(f"  · 左上角 logo  {info['w']}x{info['h']}  {info['bytes']/1024:.0f}KB  "
+                  f"{'浅色' if info['light'] else '深色'}  {pathlib.Path(lp).name}")
 
     # ---- 注入模板
     tpl_path = pathlib.Path(__file__).resolve().parent.parent / "assets" / "pano-viewer.html"

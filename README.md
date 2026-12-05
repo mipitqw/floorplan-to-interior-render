@@ -205,6 +205,31 @@ python scripts/seedream.py --prompt "test" --size 1280x720 --out /tmp/_probe.png
 
 ---
 
+### 品牌 logo 水印（首次问一次，之后沿用）
+
+模型返图后**在本地**给每张图左下角加一个小 logo：默认是曼德斯盖普的 **MIND SCOPE**
+英文标，宽度约占图宽的 **9%**，留 2.8% 边距，轻微投影。全景游览页左上角叠加同一份 logo。
+
+- **第一次使用**会问你一次：用默认的 / 换成你们自己的图片 / 不要水印。选完记进
+  `~/.floorplan-render/config.json`，**之后所有项目直接沿用，不再问**。
+- **第一张图出完会有一句文字提示**：当前 logo 状态、要不要改、怎么换。
+- 换自己的 logo 只需一张图（白底会自动抠成透明）：
+  `python scripts/seedream.py --set-logo "D:\path\logo.png"`
+- 其他开关：`--logo-off` / `--logo-on` / `--logo-default` / `--logo-scale 0.09` /
+  `--logo-opacity 0.92` / `--no-logo`（只本次不烙）/ `--logo-pano`（全景也烙）。
+- **全景图默认不烙**：等距柱状投影会把左下角的标拉歪，环视时标还会跟着转走；
+  改由游览页左上角做 HTML 叠加，标永远端正。
+- **深浅自动选**：烙之前先算该角落亮度，暗处用浅色版、亮处用深色版，夜景白天都看得清。
+- 水印是本地后处理，**不发给模型、不占提示词、不影响构图**；返工重出会重新烙，不会叠两层。
+
+换 VI 时重新生成内置资产：
+
+```bash
+python scripts/prep_logo.py --src "path/to/your-logo.png"
+```
+
+---
+
 ## 目录结构
 
 ```
@@ -223,12 +248,16 @@ floorplan-to-interior-render/
 │   ├── analyze_ref.py             参考图取色：主色 → 631 分角色 → 调色板图
 │   ├── annotate_plan.py           户型图编号标注
 │   ├── contact_sheet.py           多图拼总览（交付前必用）
+│   ├── branding.py                本地配置 + logo 水印（烙标、深浅版自动选）
+│   ├── prep_logo.py               换 VI 时重新生成内置 logo 资产
 │   └── build_pano_tour.py         全景接缝自检 + 融合 + 打包成离线看房页
 ├── templates/
 │   ├── rooms.manifest.json        批量出图清单样板（8 个房间示例提示词）
 │   └── pano.manifest.json         全景批量清单样板（6 个空间，带 pano 标记）
 └── assets/
     ├── pano-viewer.html           看房页模板（WebGL 等距柱状，零依赖）
+    ├── logo-mindscope.png         内置品牌 logo（深色版，亮背景/水印用）
+    ├── logo-mindscope-light.png   内置品牌 logo（浅色版，深色界面用）
     └── 01~03 示例图                README 用的输入/输出对照
 ```
 

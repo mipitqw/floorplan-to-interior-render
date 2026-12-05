@@ -3,12 +3,12 @@ name: floorplan-to-interior-render
 display_name: "户型图生装修效果图"
 display_name_en: "Floorplan to Interior Render"
 description: "把一张户型平面图做成成套装修效果图：户型拆解 → 3D 鸟瞰顶视图 → 各房间实景渲染 → 设计构思文案，逐节点审批、可局部返工。每张图都带结构锚句（开间:进深比例 + 门窗所在墙面）与透视锁句，严格按户型结构出图，避免透视、布局、尺寸三类错误。客户给了参考图（风格参考/网图/画册图/实拍照片）时，先做六维分析（色彩构成、家具样式、灯光、墙面、地面、配饰），判定风格并确认参考强度，后续所有图按参考图配色材质出。可选再出 360° 全景图（2:1 等距柱状投影，可打包成离线看房页）。出图走腾讯云 TokenHub 的 Seedream v5.5（seedream-image-v5.5）参考生图接口。当用户发来户型图/平面图要装修效果图、要家装渲染、要鸟瞰图、要某风格（原木奶油、现代简约、轻奢、侘寂、日式、北欧、中古、法式、美式、新中式、宋式、意式极简、黑白灰、复古南洋、轻法式）成套出图，或要做装修博主方案展示时使用。"
-description_zh: "户型平面图 → 鸟瞰+分区实景+（可选）360°全景+构思文案的分段审批式出图流程；支持参考图六维分析与风格复刻，出图用 Seedream v5.5。"
-description_en: "Approval-gated pipeline: floorplan → 3D bird's-eye → per-room interiors → optional 360° panoramas → concept copy. Optional reference-image analysis (palette, furniture, lighting, wall/floor, decor) with a reference-strength setting, rendered with Seedream v5.5."
+description_zh: "户型平面图 → 鸟瞰+分区实景+（可选）360°全景+构思文案的分段审批式出图流程；支持参考图六维分析与风格复刻，出图用 Seedream v5.5，成品左下角本地加品牌 logo 水印（首次确认、之后沿用）。"
+description_en: "Approval-gated pipeline: floorplan → 3D bird's-eye → per-room interiors → optional 360° panoramas → concept copy. Optional reference-image analysis with a reference-strength setting, rendered with Seedream v5.5. Adds a local brand-logo watermark bottom-left (confirmed once, then reused), also shown on the panorama tour page."
 category: design
 agent_created: true
 allowed-tools: Read,Write,Edit,Bash,Glob,Grep,ViewImage,present_files,AskUserQuestion
-version: 1.10.0
+version: 1.11.0
 ---
 
 # 户型图生装修效果图
@@ -23,6 +23,8 @@ version: 1.10.0
 节点 3 开工前再问走哪条路：**A 先出主空间、通过后再出其余**，还是 **B 一次性全出**。
 
 出图引擎：`seedream-image-v5.5`（腾讯云 TokenHub）。脚本 `scripts/seedream.py`。
+成品图左下角会**在本地**加一个品牌 logo 小水印（默认 MIND SCOPE，首次确认一次、之后沿用），
+全景游览页左上角用同一份 logo——见「第 0.7 步」。
 
 ---
 
@@ -100,6 +102,21 @@ present_files(files=[
 
 ---
 
+## Logo 纪律（第 13 条铁律 · v1.11 新增）
+
+每张图左下角有一个很小的品牌 logo，**本地后处理加的，不发给模型**。默认是曼德斯盖普的
+MIND SCOPE 英文标；全景游览页左上角用同一份 logo。
+
+1. **首次问一次，之后不问。** 状态看 `--logo-status`：`首次确认：否` 才用 `AskUserQuestion` 问，
+   `是` 就沿用上次的选择——别每个项目都问一遍。
+2. **水印绝不写进提示词。** prompt 里出现 "logo / watermark / 水印" 会让模型在画面里乱画，
+   而且这部分它画不准，所以只能在本地加。
+3. **第一张图出完必须用文字交代一次**：显示不显示、哪个 logo、占多大、怎么换。
+   脚本末尾会打一段 `──── Logo 水印 ────`，转述成客户能懂的话，**不要贴命令行**。
+4. **不许擅自改。** 用户没说要换/要关，就一直用上次的设置。
+
+---
+
 ## 环境
 
 | 项 | 值 |
@@ -109,6 +126,9 @@ present_files(files=[
 | 标注脚本 | `scripts/annotate_plan.py` |
 | **参考图分析** | **`scripts/analyze_ref.py`（抽主色 → 631 分角色 → 出调色板图，客户给了参考图必用）** |
 | **总览脚本** | **`scripts/contact_sheet.py`（多图拼一张带标签的总览，交付时必用）** |
+| **Logo 水印** | **`scripts/branding.py`（配置读写 + 左下角烙标 + 深浅版自动选）** |
+| 内置 logo | `assets/logo-mindscope.png`（深色）/ `logo-mindscope-light.png`（浅色） |
+| 换 VI | `scripts/prep_logo.py --src <VI 里的 logo 图>` 重新生成上面两份 |
 | 批量模板 | `templates/rooms.manifest.json` |
 | Python | 3.9+；建议装 Pillow（`pip install pillow`，用于压缩参考图与拼总览） |
 | Key | **不内置**。首次使用跑一次 `--set-key`，存在 `~/.floorplan-render/config.json`（见下方第 0 步） |
@@ -168,6 +188,58 @@ python .../seedream.py --prompt "test" --size 1280x720 --out /tmp/_probe.png
 
 > key 存在 `~/.floorplan-render/config.json`，**不在项目目录、不会进 git**。
 > 对话里确认身份一律用 `--show-key` 的脱敏结果，不要复述完整 key。
+
+---
+
+## 第 0.7 步：Logo 水印（首次确认一次，之后沿用）
+
+出图会在**本地**给每张图左下角加一个小 logo（模型返图后处理，不发给模型、不占提示词、不影响构图）。
+默认是曼德斯盖普的 **MIND SCOPE** 英文标；全景游览页左上角叠加同一份 logo。
+logo 设置和 api_key 存在同一个 `~/.floorplan-render/config.json` 里，**不进 git**。
+
+**先看状态**：
+
+```bash
+python ~/.workbuddy/skills/floorplan-to-interior-render/scripts/seedream.py --logo-status
+```
+
+- `首次确认：是` → 之前定过，**直接沿用，不要再问**。
+- `首次确认：否` → **必须用 `AskUserQuestion` 问一次**，三个选项：
+
+  | 选项 | 落库命令 | 说明 |
+  | --- | --- | --- |
+  | 用默认 MIND SCOPE（推荐） | `--logo-on` | 内置英文标，宽约图宽 9%，不抢画面 |
+  | 换成自己的 logo | `--set-logo "D:\…\logo.png"` | 白底会自动抠成透明，浅色版自动生成 |
+  | 不要水印 | `--logo-off` | 图就干干净净，全景页也不显示 |
+
+  问法示例：`这套图默认会在左下角加一个小小的 MIND SCOPE 水印（全景页左上角也有）。
+  用默认的、换成你们自己的 logo、还是不要水印？`
+
+**出第一张图之后，必须用文字交代一次**（脚本末尾会打印 `──── Logo 水印 ────`，转述即可）：
+
+> 图左下角加了 MIND SCOPE 的小水印，约占图宽 9%，不挡画面。要换成你们自己的 logo、
+> 调大小、或者干脆不要，跟我说一句就行。
+
+之后所有项目都按这次的选择走，**不再问、不再提示**。
+
+**可调参数**（改了会记进配置，长期生效）：
+
+| 参数 | 默认 | 说明 |
+| --- | --- | --- |
+| `--logo-scale` | `0.09` | 水印宽度占图宽；0.06 更含蓄，0.12 更显眼 |
+| `--logo-opacity` | `0.92` | 不透明度；0.75 更淡 |
+| `--logo-margin` | `0.028` | 距左边/下边，占图宽 |
+| `--no-logo` | — | **只本次**不加水印，不改配置 |
+| `--logo-pano` | 关 | 全景图也烙水印（默认不烙，见下） |
+
+**几个设计决定，别改回去**：
+
+- **全景图默认不烙**：等距柱状投影会把左下角的标拉成一坨，而且环视时标会跟着转走。
+  改成在游览页左上角做 HTML 叠加（`build_pano_tour.py` 自动嵌入），标永远端正、不动。
+- **深浅两版自动选**：烙之前先算该角落的平均亮度，暗处用浅色版、亮处用深色版，
+  深色 logo 压在暗背景上再退成白色剪影。所以同一套图里夜景和白天都能看清，不用手调。
+- **只加在成品图上**：返工重出会重新烙，不会叠加两次（脚本每次都从模型原图开始处理）。
+- 换 VI 时重跑 `scripts/prep_logo.py --src <新 logo>`，把内置资产换成新版即可。
 
 ---
 
@@ -758,6 +830,10 @@ python ~/.workbuddy/skills/floorplan-to-interior-render/scripts/build_pano_tour.
 没给就不出现。文案在节点 4 才写的话，**写完重跑一次这条命令**（几秒，只做注入，不重新生成全景），
 把按钮补进去——别为了加个按钮重出全景图。
 
+**左上角 logo 自动带**：默认读 `~/.floorplan-render` 里的 logo 设置（和图片水印同源，深色界面
+自动换浅色版），内嵌成 base64，客户拿到的单文件不会丢。要临时换一张用 `--logo <图片>`，
+这个页面不要 logo 用 `--no-logo`。
+
 **导航底图用鸟瞰图**（不是平面图）：`--bird` 指向 `02_鸟瞰/` 里**你验收通过的那一版**。
 出过多个版本就多传几次 `--bird`，第一张默认作导航底图，编辑页可点缩略图切换，成品固定用选定的那版。
 鸟瞰图做导航的好处是客户一眼就能对上"我现在在哪个位置"，比平面图直观。
@@ -853,6 +929,8 @@ present_files(files=[
 2. **返工过什么**：哪几张是第几版、改了什么。
 3. **待核实 / 已知偏差**：尺寸未核实的项、鸟瞰与原图对不上的墙体、阳台方案设想部分、
    以及"AI 效果图仅作方案示意，施工图需专业出图"。
+4. **首次出图补一句 logo 状态**（只在第一次）：显示的是哪个 logo、占多大、怎么换。
+   说清之后不再重复，详见「第 0.7 步」。
 
 ---
 
@@ -872,6 +950,8 @@ present_files(files=[
 | `scripts/analyze_ref.py` | **有参考图必用**。抽主色 → 按 631 分角色 → 出调色板图 + Markdown 表 |
 | `scripts/structure_brief.py` | **出图前必用**。从 rooms.json + 平面图算开间:进深、形态、相邻、家具占墙比，产出结构卡 md/json（含可直接注入的 `struct` 锚句） |
 | `scripts/contact_sheet.py` | **交付前必用**。把一组图拼成带标签的总览，`--dir` 可重复传多个目录 |
+| `scripts/branding.py` | Logo 水印：状态读写、烙标（深浅版自动选）、`--set-logo` 抠白底 |
+| `scripts/prep_logo.py` | 换 VI 时用：把品牌 logo 原图生成为内置的深/浅两份资产 |
 | `scripts/build_pano_tour.py` | **出全景必用**。接缝自检 + 融合，打包成单文件离线看房页；`--bird` 传鸟瞰图作导航底图 |
 | `assets/pano-viewer.html` | 看房页模板（WebGL 等距柱状渲染 + 玻璃拟态 UI，零依赖）。改模板要同步工作区副本 `全景看房/全景看房.html` |
 | `templates/pano.manifest.json` | 全景批量清单样板（带 `"pano": true` 标记） |

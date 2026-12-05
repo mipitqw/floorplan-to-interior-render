@@ -196,6 +196,15 @@ body.tool-draw .room{pointer-events:none}
 }
 .hud .chip.main{font-weight:700;font-size:15px;letter-spacing:.2px;max-width:64vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hud .chip.sub{font-size:12px;color:#d3dded}
+/* 左上角品牌 logo：浅色 logo 配深玻璃底，深色 logo 配浅玻璃底 */
+.brandmark{
+  display:flex;align-items:center;padding:8px 14px;border-radius:13px;pointer-events:none;
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+  box-shadow:0 8px 26px rgba(0,0,0,.28),var(--hi-dark);
+  background:rgba(255,255,255,.9);border:1px solid rgba(255,255,255,.72);
+}
+.brandmark.on-dark{background:var(--dark-glass);border-color:var(--dark-line)}
+.brandmark img{display:block;height:22px;width:auto;max-width:min(40vw,210px);object-fit:contain}
 .hud button{
   background:var(--dark-glass);color:#f2f6fc;border-color:var(--dark-line);border-radius:14px;
   -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
@@ -319,6 +328,8 @@ kbd{background:rgba(255,255,255,.7);border:1px solid rgba(23,33,47,.16);border-b
   .hud .chip.main{font-size:13.5px;max-width:58vw}
   .hud .chip.sub{font-size:11px}
   .hud button{padding:6px 11px;font-size:12px;border-radius:12px}
+  .brandmark{padding:6px 11px;border-radius:11px}
+  .brandmark img{height:18px;max-width:44vw}
   .nav-bar{bottom:calc(16px + env(safe-area-inset-bottom));gap:7px;max-width:calc(100vw - 20px);padding:0 4px}
   .nav-bar button{padding:9px 15px;font-size:12.5px;border-radius:22px}
   .nav-bar button .arw{font-size:14px;margin-right:5px}
@@ -340,6 +351,8 @@ kbd{background:rgba(255,255,255,.7);border:1px solid rgba(23,33,47,.16);border-b
   .hud .chip.main{font-size:12.5px;max-width:46vw}
   .hud .chip.sub{display:none}
   .hud button{padding:5px 10px;font-size:11.5px;border-radius:11px}
+  .brandmark{padding:5px 9px;border-radius:10px}
+  .brandmark img{height:15px;max-width:34vw}
   .nav-bar{bottom:calc(10px + env(safe-area-inset-bottom));gap:6px}
   .nav-bar button{padding:7px 13px;font-size:12px;border-radius:20px}
   .mini-map-wrap{width:148px;padding:7px;bottom:calc(10px + env(safe-area-inset-bottom));right:calc(10px + env(safe-area-inset-right))}
@@ -458,6 +471,7 @@ kbd{background:rgba(255,255,255,.7);border:1px solid rgba(23,33,47,.16);border-b
     <div class="stage-msg" id="viewMsg" hidden><div class="big">暂无可展示的图片</div><div class="small">请回到编辑页上传全景图</div></div>
   </div>
   <div class="hud top-left">
+    <div class="brandmark" id="brandMark" hidden><img id="brandLogo" alt="品牌 logo"></div>
     <div class="chip main" id="viewTitle">全景看房</div>
     <div class="chip sub" id="viewRoomName" hidden></div>
   </div>
@@ -689,7 +703,7 @@ var KEY='pano-tour-v1';
 var EMBEDDED=!!$('embedded-tour');
 var PALETTE=['#2563eb','#059669','#d97706','#db2777','#7c3aed','#0891b2','#65a30d','#dc2626'];
 
-function defaults(){return{title:'全景看房',floorplan:null,bases:[],navBaseId:null,rooms:[],links:[],singleMode:false,projection:'pano',startRoomId:null,design:''};}
+function defaults(){return{title:'全景看房',floorplan:null,bases:[],navBaseId:null,rooms:[],links:[],singleMode:false,projection:'pano',startRoomId:null,design:'',logo:null};}
 function clone(o){return JSON.parse(JSON.stringify(o));}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
@@ -797,6 +811,16 @@ function applyMapState(showMap){
   var open=mapWantedOpen();
   wrap.hidden=!(showMap&&open);
   tab.hidden=!(showMap&&!open);
+}
+/* 左上角品牌 logo：由打包脚本写进 state.logo（dataUrl + light） */
+function applyBrand(){
+  var el=$('brandMark'), img=$('brandLogo');
+  if(!el||!img)return;
+  var lg=state.logo;
+  if(!lg||!lg.dataUrl){ el.hidden=true; return; }
+  if(img.getAttribute('src')!==lg.dataUrl) img.src=lg.dataUrl;
+  el.hidden=false;
+  el.classList.toggle('on-dark',!!lg.light);   /* 浅色 logo 配深玻璃底 */
 }
 function updateView(){
   var r=activeRoom();
@@ -1183,6 +1207,7 @@ function renderAll(){
   $('chkSingle').checked=!!state.singleMode;
   $('floorCard').hidden=!!state.singleMode; $('linkCard').hidden=!!state.singleMode;
   syncDesign();
+  applyBrand();
   renderBaseStrip(); renderFloor(); renderRoomList(); renderLinks(); updatePreview(); updateView();
 }
 function setMode(m){
