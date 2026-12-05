@@ -132,6 +132,7 @@ MAX_IMAGES = 10                  # v5.5 最多 10 张参考图
 MIN_PIXELS = 921600              # 1280x720
 MAX_PIXELS_HARD = 4624220        # 接口硬上限（2048x2048x1.1025）
 MAX_PIXELS_USER = 2600000        # 默认产出上限：260 万像素（用户约定，除非 --allow-big）
+PANO_PIXELS = 3300000            # 全景图专用上限：等距柱状投影对分辨率更敏感，2:1 放到 330 万
 AUTO_AREA = 2359296              # auto 尺寸目标面积（≈1536²，1.5K 档）
 
 # 默认画布：3:4 竖构图。fit_size 会算成 1392x1856（258 万像素，未超上限）
@@ -139,6 +140,7 @@ DEFAULT_RATIO = 3 / 4
 RATIOS = {
     "3:4": 3 / 4, "4:3": 4 / 3, "2:3": 2 / 3, "3:2": 3 / 2,
     "16:9": 16 / 9, "9:16": 9 / 16, "1:1": 1.0,
+    "2:1": 2.0, "1:2": 0.5,          # 2:1 = 360° 等距柱状全景图的专用比例
 }
 
 ERR_BILLING = "401007"
@@ -428,8 +430,10 @@ def run_one(job, defaults, key, out_path, max_side=2048):
         wh = image_size(imgs[0])
         if wh:
             ratio = wh[0] / wh[1]
-    size, size_note = check_size(job.get("size") or defaults["size"], ratio,
-                                 max_px=defaults.get("max_px", MAX_PIXELS_USER),
+    pano = bool(job.get("pano"))
+    size, size_note = check_size(job.get("size") or ("2:1" if pano else defaults["size"]),
+                                 ratio,
+                                 max_px=(PANO_PIXELS if pano else defaults.get("max_px", MAX_PIXELS_USER)),
                                  allow_big=defaults.get("allow_big", False))
 
     imgs_b64, notes = [], []
@@ -508,7 +512,8 @@ def load_manifest(path):
         for it in j.get("images", []):
             imgs.append(refs[it] if it in refs else resolve(it))
         jobs.append({"id": j["id"], "prompt": j["prompt"], "images": imgs,
-                     "size": j.get("size"), "model": j.get("model")})
+                     "size": j.get("size"), "model": j.get("model"),
+                     "pano": bool(j.get("pano"))})
     if not jobs:
         die("清单里没有 jobs")
     return m, jobs
@@ -535,6 +540,8 @@ def main():
     g = ap.add_argument_group("参数")
     g.add_argument("--size", default="",
                    help="默认 3:4（1392x1856，258 万像素）；可选 auto/3:4/4:3/16:9/9:16/1:1/宽x高")
+    g.add_argument("--pano", action="store_true",
+                   help="全景图模式：size 默认 2:1（360° 等距柱状），像素上限放宽到 330 万")
     g.add_argument("--max-pixels", type=int, default=MAX_PIXELS_USER,
                    help=f"总像素上限，默认 {MAX_PIXELS_USER}（260 万）")
     g.add_argument("--allow-big", action="store_true",
@@ -587,6 +594,10 @@ def main():
             print(KEY_HELP.format(config=CONFIG_FILE))
             sys.exit(2)
 
+    if a.pano:
+        a.size = a.size or "2:1"
+        a.max_pixels = max(a.max_pixels, PANO_PIXELS)
+
     defaults = {"model": a.model, "size": a.size, "format": a.format,
                 "watermark": a.watermark, "print_curl": a.print_curl,
                 "timeout": a.timeout, "retries": a.retries,
@@ -625,10 +636,12 @@ def main():
                         wh = image_size(j["images"][0])
                         if wh:
                             ratio = wh[0] / wh[1]
-                    size, note = check_size(j.get("size") or defaults["size"], ratio,
-                                            max_px=defaults["max_px"],
+                    jpano = bool(j.get("pano"))
+                    size, note = check_size(j.get("size") or ("2:1" if jpano else defaults["size"]),
+                                            ratio,
+                                            max_px=(PANO_PIXELS if jpano else defaults["max_px"]),
                                             allow_big=defaults["allow_big"])
-                    print(f"  ✓ {j['id']}  {size}（{note}）")
+                    print(f"  ✓ {j['id']}  {size}（{note}）{' · 全景' if jpano else ''}")
                 except Exception as e:
                     bad += 1
                     print(f"  ✗ {j['id']}: {e}")
@@ -683,8 +696,12 @@ def main():
             wh = image_size(job["images"][0])
             if wh:
                 ratio = wh[0] / wh[1]
-        size, note = check_size(a.size, ratio, max_px=a.max_pixels, allow_big=a.allow_big)
-        print(f"✓ prompt {n} 字 · 参考图 {len(job['images'])} 张 · size={size}（{note}）")
+        pano = bool(job.get("pano"))
+        size, note = check_size(job.get("size") or ("2:1" if pano else a.size), ratio,
+                                max_px=(PANO_PIXELS if pano else a.max_pixels),
+                                allow_big=a.allow_big)
+        tag = " · 全景" if pano else ""
+        print(f"✓ prompt {n} 字 · 参考图 {len(job['images'])} 张 · size={size}（{note}）{tag}")
         return
 
     run_one(job, defaults, api_key, out_path, a.max_side)

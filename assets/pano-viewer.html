@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>户型全景看房</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{
+  --bg:#f4f6fa; --panel:#fff; --line:#e3e8f0; --text:#1f2937; --muted:#6b7280;
+  --accent:#2563eb; --accent-soft:#e8efff; --danger:#dc2626; --ok:#059669;
+}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+button,input,select{font:inherit}
+button{border:1px solid var(--line);background:#fff;color:var(--text);border-radius:8px;padding:7px 13px;cursor:pointer;transition:.15s;white-space:nowrap}
+button:hover{border-color:#b9c6d8;background:#f8faff}
+button:active{transform:translateY(1px)}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.primary:hover{background:#1d4fd7}
+button.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+button.danger{color:var(--danger)}
+button.on{background:var(--accent-soft);color:var(--accent);border-color:#bcd0ff;font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+input[type=text],select{border:1px solid var(--line);border-radius:7px;padding:6px 8px;background:#fff;color:var(--text);min-width:0}
+input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px;cursor:pointer}
+
+.topbar{height:58px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:0 18px;position:sticky;top:0;z-index:30}
+.brand{font-weight:700;font-size:16px;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
+.brand .sub{font-weight:400;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:2px 8px}
+.tabs{display:flex;background:#eef2f8;border-radius:9px;padding:3px;gap:2px}
+.tab{border:0;background:transparent;padding:6px 18px;border-radius:7px}
+.tab.active{background:#fff;box-shadow:0 1px 4px #0002;color:var(--accent);font-weight:600}
+.actions{margin-left:auto;display:flex;gap:8px;align-items:center}
+
+.view{display:none}
+body.mode-edit #editView{display:grid}
+body.mode-view #viewView{display:block}
+body.embedded .topbar{display:none}
+body.embedded #viewView{height:100vh}
+
+#editView{grid-template-columns:minmax(340px,400px) 1fr;gap:14px;padding:14px;height:calc(100vh - 58px);overflow:hidden}
+.left-panel{overflow-y:auto;padding-right:4px;display:flex;flex-direction:column;gap:12px}
+.right-panel{min-width:0;display:flex;flex-direction:column;height:100%}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:0 1px 2px #00000008}
+.card-title{display:flex;align-items:center;gap:8px;font-weight:700;margin-bottom:11px;font-size:13px;color:#374151}
+.card-title .step{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:11px}
+.card-title .spacer{flex:1}
+.hint{font-size:12px;color:var(--muted);margin:8px 0 0;line-height:1.6}
+.hint b{color:#374151}
+
+.dropzone{border:2px dashed #cbd5e1;border-radius:10px;padding:18px;text-align:center;color:var(--muted);cursor:pointer;background:#fafcff;transition:.15s}
+.dropzone:hover{border-color:var(--accent);background:#f2f7ff}
+.dropzone strong{display:block;color:var(--text);margin-bottom:3px}
+.floor-wrap{position:relative;width:100%;margin-top:10px;border-radius:8px;overflow:hidden;background:#eef1f6;border:1px solid var(--line);touch-action:none;user-select:none}
+.floor-wrap img{display:block;width:100%;height:auto}
+#roomLayer{position:absolute;inset:0}
+.room{position:absolute;border:2px solid #2563eb;display:flex;align-items:flex-start;justify-content:center;cursor:move;transition:box-shadow .15s}
+.room.sel{box-shadow:0 0 0 2px #fff inset,0 0 0 4px #2563eb55;z-index:2}
+.room .room-label{font-size:11px;font-weight:700;color:#111827;background:#ffffffdd;border-radius:4px;padding:1px 5px;margin-top:3px;white-space:nowrap;pointer-events:none;max-width:95%;overflow:hidden;text-overflow:ellipsis}
+.room .room-h{position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;background:#fff;border:2px solid var(--accent);border-radius:3px;cursor:nwse-resize;display:none}
+.room.sel .room-h{display:block}
+body.tool-draw .room{pointer-events:none}
+.temp-room{position:absolute;border:2px dashed var(--accent);background:#2563eb1f;pointer-events:none;z-index:5}
+.toolrow{display:flex;gap:7px;margin-top:10px;flex-wrap:wrap}
+
+.room-row{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--line);border-radius:8px;margin-bottom:7px;background:#fff}
+.room-row.sel{border-color:var(--accent);background:#f6f9ff}
+.swatch{width:12px;height:12px;border-radius:3px;flex:none}
+.room-row input[type=text]{flex:1;min-width:60px;border-color:transparent;background:transparent;font-weight:600}
+.room-row input[type=text]:hover,.room-row input[type=text]:focus{border-color:var(--line);background:#fff}
+.badge{font-size:11px;padding:2px 7px;border-radius:20px;white-space:nowrap}
+.badge.ok{background:#e7f7f0;color:var(--ok)}
+.badge.no{background:#f1f3f6;color:#9ca3af}
+.icon-btn{padding:4px 8px;font-size:12px;color:var(--muted);border-color:transparent}
+.icon-btn:hover{color:var(--accent);border-color:var(--line)}
+.link-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:7px;background:#f8fafc;margin-bottom:5px;font-size:13px}
+.link-row .arrow{color:var(--accent);font-weight:700}
+.link-row .grow{flex:1}
+.link-row label{display:flex;align-items:center;gap:5px;cursor:pointer;font-size:12px;color:var(--muted)}
+.manual-link{display:flex;gap:6px;margin-top:9px;align-items:center}
+.manual-link select{flex:1;font-size:12px;padding:5px}
+.switch-line{display:flex;align-items:center;gap:8px;margin:2px 0 12px;font-size:13px;color:#374151}
+.switch-line input{width:17px;height:17px}
+
+.preview-card{flex:1;min-height:0;display:flex;flex-direction:column}
+.pano-stage{position:relative;flex:1;min-height:380px;background:#0b1220;border-radius:9px;overflow:hidden;touch-action:none}
+.pano-stage canvas{display:block;width:100%;height:100%}
+.pano-stage img.pano-flat{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none;cursor:grab}
+.pano-stage img.pano-flat:active{cursor:grabbing}
+.stage-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:#cbd5e1;text-align:center;padding:24px;pointer-events:none;font-size:13px}
+.stage-msg .big{font-size:15px;color:#fff;font-weight:600}
+.stage-msg .small{font-size:12px;color:#94a3b8}
+.stage-msg.drop-active{background:#2563eb33;outline:3px dashed #93c5fd;outline-offset:-12px}
+.stage-badge{position:absolute;left:12px;top:12px;background:#0f172acc;color:#e2e8f0;border:1px solid #ffffff22;border-radius:20px;padding:4px 11px;font-size:12px;pointer-events:none}
+.preview-tools{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+
+#viewView{height:calc(100vh - 58px);position:relative;background:#0b1220}
+#viewStage{position:absolute;inset:0}
+.hud{position:absolute;z-index:5;display:flex;gap:8px;align-items:center}
+.hud.top-left{left:18px;top:16px;flex-direction:column;align-items:flex-start;pointer-events:none}
+.hud.top-right{right:18px;top:16px}
+.hud .chip{background:#0f172acc;color:#f1f5f9;border:1px solid #ffffff26;border-radius:9px;padding:7px 12px;backdrop-filter:blur(8px)}
+.hud .chip.main{font-weight:700;font-size:15px}
+.hud .chip.sub{font-size:12px;color:#cbd5e1}
+.hud button{background:#0f172acc;color:#f1f5f9;border-color:#ffffff26;backdrop-filter:blur(8px)}
+.hud button:hover{background:#1e293bdd;border-color:#ffffff55}
+.nav-bar{position:absolute;z-index:6;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:min(92vw,900px)}
+.nav-bar button{background:#0f172ae0;color:#fff;border:1px solid #ffffff30;border-radius:26px;padding:9px 17px;font-size:13px;font-weight:600;backdrop-filter:blur(8px);box-shadow:0 4px 16px #0005}
+.nav-bar button:hover{background:var(--accent);border-color:var(--accent)}
+.nav-bar button .arw{color:#93c5fd;margin-right:6px;font-size:16px;line-height:1}
+.nav-bar button:hover .arw{color:#fff}
+.mini-map-wrap{position:absolute;z-index:7;right:18px;bottom:84px;width:260px;background:#fffffff2;border-radius:12px;box-shadow:0 10px 34px #0005;padding:10px;backdrop-filter:blur(10px)}
+.mini-head{display:flex;align-items:center;font-size:12px;font-weight:700;color:#374151;margin-bottom:7px}
+.mini-head button{margin-left:auto;padding:0 6px;font-size:18px;line-height:1;border:0;background:transparent;color:#9ca3af}
+.mini-map{position:relative;width:100%;border-radius:6px;overflow:hidden;background:#eef1f6;border:1px solid var(--line)}
+.mini-map img{display:block;width:100%;height:auto}
+.mini-room{position:absolute;border:2px solid #2563eb;background:#2563eb22;cursor:pointer;border-radius:2px}
+.mini-room:hover{background:#2563eb44}
+.mini-room.cur{background:#f59e0b44;border-color:#f59e0b;box-shadow:0 0 0 2px #fff inset}
+.mini-room span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#1f2937;white-space:nowrap;overflow:hidden;text-shadow:0 0 3px #fff}
+.fade{position:absolute;inset:0;z-index:9;background:#0b1220;opacity:0;pointer-events:none;transition:opacity .18s}
+.fade.on{opacity:1}
+
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:100;background:#111827;color:#fff;border-radius:9px;padding:10px 18px;box-shadow:0 8px 28px #0004;font-size:13px;max-width:80vw;text-align:center}
+.modal{position:fixed;inset:0;z-index:90;background:#0008;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal-box{background:#fff;border-radius:14px;max-width:620px;width:100%;max-height:86vh;overflow:auto;padding:22px 26px;box-shadow:0 20px 60px #0004}
+.modal-box h2{margin:0 0 12px;font-size:18px}
+.modal-box h3{margin:18px 0 6px;font-size:14px;color:var(--accent)}
+.modal-box p,.modal-box li{font-size:13px;color:#4b5563;line-height:1.75}
+.modal-box ol,.modal-box ul{padding-left:20px;margin:6px 0}
+.modal-head{display:flex;align-items:center}
+.modal-head button{margin-left:auto}
+kbd{background:#f1f5f9;border:1px solid #dbe2ea;border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:11px}
+@media(max-width:900px){
+  #editView{grid-template-columns:1fr;height:auto;overflow:visible}
+  .left-panel{overflow:visible}
+  .pano-stage{min-height:300px}
+  .topbar{flex-wrap:wrap;height:auto;padding:10px 12px}
+  .actions{margin-left:0;flex-wrap:wrap}
+  .mini-map-wrap{width:200px;bottom:76px}
+}
+</style>
+</head>
+<body class="mode-edit tool-draw">
+<header class="topbar">
+  <div class="brand">🏠 户型全景看房 <span class="sub">本地离线版</span></div>
+  <div class="tabs">
+    <button class="tab active" data-mode="edit">编辑</button>
+    <button class="tab" data-mode="view">浏览</button>
+  </div>
+  <div class="actions">
+    <button id="btnImport">导入项目</button>
+    <button id="btnExportJson">导出项目</button>
+    <button id="btnExportHtml" class="primary">导出独立网页</button>
+    <button id="btnHelp" class="ghost">使用说明</button>
+  </div>
+</header>
+
+<main id="editView" class="view">
+  <section class="left-panel">
+    <div class="card" id="floorCard">
+      <div class="card-title"><span class="step">1</span> 上传户型图</div>
+      <div class="dropzone" id="floorDrop">
+        <strong>点击选择 或 拖入户型图</strong>
+        <span>支持 JPG / PNG / WEBP</span>
+      </div>
+      <div class="floor-wrap" id="floorWrap" hidden>
+        <img id="floorImg" alt="户型图">
+        <div id="roomLayer"></div>
+      </div>
+      <div class="toolrow" id="floorTools" hidden>
+        <button id="toolDraw" class="on">✎ 框选空间</button>
+        <button id="toolSelect">↖ 选择 / 移动 / 缩放</button>
+        <button id="btnUndoRoom" class="ghost">撤销上一个</button>
+      </div>
+      <p class="hint" id="floorHint" hidden>在户型图上<b>按住鼠标拖出矩形</b>来标记每个空间；切到「选择」可移动矩形、拖动右下角把手缩放。</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="step">2</span> 空间与全景图</div>
+      <label class="switch-line"><input type="checkbox" id="chkSingle"> 仅展示单图（不使用户型图）</label>
+      <div id="roomList"></div>
+      <div class="toolrow">
+        <button id="btnUploadPano">＋ 上传/替换全景图</button>
+        <button id="btnBatchPano">批量匹配全景图</button>
+      </div>
+      <p class="hint">全景图推荐 <b>2:1 等距柱状投影</b>（360° 全景相机直出）。普通照片请把下方投影方式改为「平面单图」。</p>
+      <label class="switch-line" style="margin-top:10px">投影方式
+        <select id="projection">
+          <option value="pano">360° 全景（可拖动环视）</option>
+          <option value="flat">平面单图（可缩放拖动）</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="card" id="linkCard">
+      <div class="card-title"><span class="step">3</span> 空间切换按钮 <span style="font-weight:400;color:#9ca3af;font-size:11px">按户型相邻关系自动生成</span></div>
+      <div id="linkList"></div>
+      <div class="manual-link">
+        <select id="linkA"></select><span style="color:#9ca3af">↔</span><select id="linkB"></select>
+        <button id="btnAddLink">添加</button>
+      </div>
+      <p class="hint">房间边界贴近（约 3% 图宽以内）且有重叠边时会自动判定为相邻，可勾选关闭或手动补连。</p>
+    </div>
+  </section>
+
+  <section class="right-panel">
+    <div class="card preview-card">
+      <div class="card-title">实时预览 · <span id="previewName" style="font-weight:400;color:#9ca3af">未选择空间</span>
+        <span class="spacer"></span>
+        <span style="font-size:11px;color:#9ca3af;font-weight:400">拖动环视 · 滚轮缩放</span>
+      </div>
+      <div class="pano-stage" id="editStage">
+        <canvas id="editCanvas"></canvas>
+        <img class="pano-flat" id="editFlat" hidden alt="预览">
+        <div class="stage-msg" id="editMsg">
+          <div class="big">还没有全景图</div>
+          <div class="small">选择一个空间，然后上传对应的全景图片</div>
+        </div>
+        <div class="stage-badge" id="editBadge" hidden></div>
+      </div>
+      <div class="preview-tools">
+        <button id="btnResetView">重置视角</button>
+        <button id="btnPreviewFull">全屏预览</button>
+        <label class="switch-line" style="margin:0 0 0 auto;font-size:12px;color:#6b7280">标题 <input type="text" id="projTitle" style="width:160px" value="全景看房"></label>
+      </div>
+    </div>
+  </section>
+</main>
+
+<main id="viewView" class="view">
+  <div id="viewStage" class="pano-stage">
+    <canvas id="viewCanvas"></canvas>
+    <img class="pano-flat" id="viewFlat" hidden alt="全景">
+    <div class="stage-msg" id="viewMsg" hidden><div class="big">暂无可展示的图片</div><div class="small">请回到编辑页上传全景图</div></div>
+  </div>
+  <div class="hud top-left">
+    <div class="chip main" id="viewTitle">全景看房</div>
+    <div class="chip sub" id="viewRoomName" hidden></div>
+  </div>
+  <div class="hud top-right">
+    <button id="btnToggleMap">🗺 户型图</button>
+    <button id="btnViewFull">⛶ 全屏</button>
+    <button id="btnBackEdit" class="backedit">✎ 编辑</button>
+  </div>
+  <div class="nav-bar" id="navBar"></div>
+  <div class="mini-map-wrap" id="miniWrap" hidden>
+    <div class="mini-head">户型导航 <button id="btnCloseMap" title="关闭">×</button></div>
+    <div class="mini-map" id="miniMap"></div>
+  </div>
+  <div class="fade" id="fade"></div>
+</main>
+
+<input type="file" id="fileFloor" accept="image/*" hidden>
+<input type="file" id="filePano" accept="image/*" hidden>
+<input type="file" id="fileBatch" accept="image/*" multiple hidden>
+<input type="file" id="fileJson" accept=".json,application/json" hidden>
+<div class="toast" id="toast" hidden></div>
+<div class="modal" id="helpModal" hidden>
+  <div class="modal-box">
+    <div class="modal-head"><h2>使用说明</h2><button id="btnCloseHelp">✕ 关闭</button></div>
+    <h3>① 有户型图：多空间全景看房</h3>
+    <ol>
+      <li>上传户型图，用「框选空间」在图上拖出每个房间的矩形。</li>
+      <li>点选房间 → 上传该空间对应的全景图（可批量按顺序匹配）。</li>
+      <li>系统按房间边界相邻关系自动生成「切换按钮」；不满意可手动增删。</li>
+      <li>点「浏览」，拖动环视，点底部按钮或小户型图即可切换到其它空间。</li>
+    </ol>
+    <h3>② 只有一张图：单图模式</h3>
+    <p>勾选「仅展示单图」，上传一张图片即可。360° 全景选「360° 全景」投影；普通照片选「平面单图」投影，可滚轮缩放、拖动平移。</p>
+    <h3>③ 保存与分享</h3>
+    <ul>
+      <li>编辑内容自动保存在本机浏览器。</li>
+      <li>「导出项目」得到 .json 备份，可再导入继续编辑。</li>
+      <li>「导出独立网页」得到一个 <b>不依赖网络、可直接双击打开</b> 的成品 HTML，发给别人即可浏览。</li>
+    </ul>
+    <h3>操作快捷键</h3>
+    <p><kbd>拖动</kbd> 环视 / 平移　<kbd>滚轮</kbd> 缩放　<kbd>双击</kbd> 重置视角　<kbd>Esc</kbd> 关闭弹窗</p>
+  </div>
+</div>
+
+<script id="pano-engine">
+/* 轻量 WebGL 全景渲染器：等距柱状投影 → 透视球面，无任何外部依赖 */
+function createPanoViewer(canvas, flatImg){
+  var gl=null, prog=null, tex=null, U={}, ready=false, dirty=true;
+  var yaw=0, pitch=0, fov=72*Math.PI/180, flat=false;
+  var dragging=false, lastX=0, lastY=0, panX=0, panY=0, zoom=1;
+  var curSrc=null;
+
+  function compile(type, src){
+    var s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  try{ gl=canvas.getContext('webgl',{alpha:false,antialias:false}) || canvas.getContext('experimental-webgl'); }catch(e){}
+  if(gl){
+    var vs='attribute vec2 aPos; void main(){gl_Position=vec4(aPos,0.0,1.0);}';
+    var fs='precision highp float;'+
+      'uniform sampler2D uTex; uniform vec2 uRes; uniform float uYaw,uPitch,uFocal;'+
+      'const float PI=3.141592653589793;'+
+      'void main(){'+
+      '  vec2 q=vec2((gl_FragCoord.x/uRes.x*2.0-1.0)*uRes.x/uRes.y, gl_FragCoord.y/uRes.y*2.0-1.0);'+
+      '  vec3 d=normalize(vec3(q,-uFocal));'+
+      '  float cp=cos(uPitch),sp=sin(uPitch); d=vec3(d.x,cp*d.y-sp*d.z,sp*d.y+cp*d.z);'+
+      '  float cy=cos(uYaw),sy=sin(uYaw); d=vec3(cy*d.x+sy*d.z,d.y,-sy*d.x+cy*d.z);'+
+      '  float u=atan(d.x,-d.z)/(2.0*PI)+0.5;'+
+      '  float v=asin(clamp(d.y,-1.0,1.0))/PI+0.5;'+
+      '  gl_FragColor=texture2D(uTex,vec2(u,v));'+
+      '}';
+    prog=gl.createProgram();
+    gl.attachShader(prog,compile(gl.VERTEX_SHADER,vs));
+    gl.attachShader(prog,compile(gl.FRAGMENT_SHADER,fs));
+    gl.linkProgram(prog);
+    if(!gl.getProgramParameter(prog,gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(prog));
+    gl.useProgram(prog);
+    var buf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+    var a=gl.getAttribLocation(prog,'aPos'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+    U={tex:gl.getUniformLocation(prog,'uTex'),res:gl.getUniformLocation(prog,'uRes'),
+       yaw:gl.getUniformLocation(prog,'uYaw'),pitch:gl.getUniformLocation(prog,'uPitch'),focal:gl.getUniformLocation(prog,'uFocal')};
+    tex=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,tex);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.uniform1i(U.tex,0);
+  }
+
+  function resize(){
+    var dpr=Math.min(window.devicePixelRatio||1,2);
+    var w=Math.max(1,Math.round(canvas.clientWidth*dpr)), h=Math.max(1,Math.round(canvas.clientHeight*dpr));
+    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;dirty=true;}
+  }
+  function tick(){
+    if(!flat&&gl&&ready&&dirty){
+      resize(); gl.viewport(0,0,canvas.width,canvas.height);
+      gl.uniform2f(U.res,canvas.width,canvas.height);
+      gl.uniform1f(U.yaw,yaw); gl.uniform1f(U.pitch,pitch);
+      gl.uniform1f(U.focal,1/Math.tan(fov/2));
+      gl.drawArrays(gl.TRIANGLE_STRIP,0,4); dirty=false;
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  function applyFlat(){
+    flatImg.style.transform='translate('+panX+'px,'+panY+'px) scale('+zoom+')';
+  }
+  function setImage(src,isFlat){
+    curSrc=src||null; flat=!!isFlat;
+    canvas.style.display=flat?'none':'block';
+    flatImg.style.display=flat?'block':'none';
+    yaw=0; pitch=0; fov=72*Math.PI/180; panX=0; panY=0; zoom=1; applyFlat();
+    if(flat){ flatImg.src=src||''; }
+    else if(gl&&src){
+      ready=false; dirty=true;
+      var im=new Image();
+      im.onload=function(){
+        gl.bindTexture(gl.TEXTURE_2D,tex);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im);
+        ready=true; dirty=true;
+      };
+      im.onerror=function(){console.warn('全景图加载失败');};
+      im.src=src;
+    }
+  }
+  function reset(){ yaw=0;pitch=0;fov=72*Math.PI/180;panX=0;panY=0;zoom=1;applyFlat();dirty=true; }
+  function onDown(e){
+    if(!curSrc)return; dragging=true; lastX=e.clientX; lastY=e.clientY;
+    try{e.currentTarget.setPointerCapture(e.pointerId);}catch(x){}
+    e.preventDefault();
+  }
+  function onMove(e){
+    if(!dragging||!curSrc)return;
+    var dx=e.clientX-lastX, dy=e.clientY-lastY; lastX=e.clientX; lastY=e.clientY;
+    if(flat){ panX+=dx; panY+=dy; applyFlat(); }
+    else { yaw+=dx*0.0042; pitch=Math.max(-1.45,Math.min(1.45,pitch+dy*0.0042)); dirty=true; }
+  }
+  function onUp(){ dragging=false; }
+  function onWheel(e){
+    if(!curSrc)return; e.preventDefault();
+    if(flat){ zoom=Math.max(0.6,Math.min(6,zoom*Math.exp(-e.deltaY*0.0012))); applyFlat(); }
+    else { fov=Math.max(20*Math.PI/180,Math.min(105*Math.PI/180,fov*Math.exp(e.deltaY*0.001))); dirty=true; }
+  }
+  [canvas,flatImg].forEach(function(el){
+    el.addEventListener('pointerdown',onDown); el.addEventListener('pointermove',onMove);
+    el.addEventListener('pointerup',onUp); el.addEventListener('pointercancel',onUp);
+    el.addEventListener('wheel',onWheel,{passive:false});
+    el.addEventListener('dblclick',reset);
+  });
+  window.addEventListener('resize',function(){dirty=true;});
+  return {setImage:setImage,reset:reset,get src(){return curSrc;}};
+}
+</script>
+
+<script id="app">
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id);};
+var KEY='pano-tour-v1';
+var EMBEDDED=!!$('embedded-tour');
+var PALETTE=['#2563eb','#059669','#d97706','#db2777','#7c3aed','#0891b2','#65a30d','#dc2626'];
+
+function defaults(){return{title:'全景看房',floorplan:null,rooms:[],links:[],singleMode:false,projection:'pano',startRoomId:null};}
+function clone(o){return JSON.parse(JSON.stringify(o));}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function uid(){return 'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function roomById(id){return state.rooms.find(function(r){return r.id===id;});}
+function linkKey(a,b){return [a,b].sort().join('|');}
+function rgba(hex,a){var n=parseInt(hex.slice(1),16);return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')';}
+
+var state=defaults();
+var bootRoom=null;
+try{
+  if(EMBEDDED){
+    state=Object.assign(defaults(),JSON.parse($('embedded-tour').textContent));
+    bootRoom=state.startRoomId||(state.rooms.find(function(r){return r.pano;})||{}).id||state.rooms[0]&&state.rooms[0].id;
+  }else{
+    var raw=localStorage.getItem(KEY); if(raw) state=Object.assign(defaults(),JSON.parse(raw));
+  }
+}catch(e){console.warn('读取项目失败',e);}
+var currentId=bootRoom||state.rooms[0]&&state.rooms[0].id||null;
+var selectedId=currentId;
+var tool='draw';
+var pendingRoomId=null;
+var saveTimer=null;
+
+/* ---------- 通用 UI ---------- */
+var toastTimer=null;
+function toast(msg){
+  var t=$('toast'); t.textContent=msg; t.hidden=false;
+  clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.hidden=true;},2600);
+}
+function save(){
+  if(EMBEDDED)return;
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(function(){
+    try{ state.startRoomId=currentId; localStorage.setItem(KEY,JSON.stringify(state)); }
+    catch(e){ toast('本机存储空间不足，请用「导出项目」保存'); }
+  },350);
+}
+function download(name,content,type){
+  var a=document.createElement('a'); var url=URL.createObjectURL(new Blob([content],{type:type}));
+  a.href=url; a.download=name; document.body.appendChild(a); a.click();
+  setTimeout(function(){URL.revokeObjectURL(url);a.remove();},1200);
+}
+function safeName(s){return String(s||'全景看房').replace(/[\\/:*?"<>|]/g,'_').slice(0,60);}
+
+function compress(file,maxW,maxH,quality){
+  return new Promise(function(resolve,reject){
+    var img=new Image(), url=URL.createObjectURL(file);
+    img.onload=function(){
+      var sc=Math.min(1,maxW/img.width,maxH/img.height);
+      var c=document.createElement('canvas'); c.width=Math.max(1,Math.round(img.width*sc)); c.height=Math.max(1,Math.round(img.height*sc));
+      var ctx=c.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,c.width,c.height); ctx.drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);
+      resolve({dataUrl:c.toDataURL('image/jpeg',quality),w:c.width,h:c.height});
+    };
+    img.onerror=function(){URL.revokeObjectURL(url);reject(new Error('图片读取失败'));};
+    img.src=url;
+  });
+}
+
+/* ---------- 渲染器 ---------- */
+var editViewer=createPanoViewer($('editCanvas'),$('editFlat'));
+var viewViewer=createPanoViewer($('viewCanvas'),$('viewFlat'));
+function activeRoom(){
+  var r=state.singleMode?(state.rooms[0]||null):roomById(currentId);
+  if(!r&&state.rooms.length)r=state.rooms[0];
+  return r;
+}
+function updatePreview(){
+  var r=activeRoom();
+  $('previewName').textContent=r?r.name:'未选择空间';
+  $('editMsg').hidden=!!(r&&r.pano);
+  $('editBadge').hidden=!r;
+  if(r)$('editBadge').textContent=r.name+'　·　'+(state.projection==='flat'?'平面单图':'360° 全景');
+  editViewer.setImage(r&&r.pano?r.pano:null,state.projection==='flat');
+}
+function updateView(){
+  var r=activeRoom();
+  $('viewTitle').textContent=state.title||'全景看房';
+  $('viewRoomName').hidden=state.singleMode||!r;
+  if(r)$('viewRoomName').textContent=r.name;
+  $('viewMsg').hidden=!!(r&&r.pano);
+  viewViewer.setImage(r&&r.pano?r.pano:null,state.projection==='flat');
+  renderNav(); renderMiniMap();
+  var showMap=!state.singleMode&&state.floorplan&&state.rooms.length>1;
+  $('btnToggleMap').hidden=!showMap; $('miniWrap').hidden=!showMap;
+  document.querySelector('.backedit').hidden=EMBEDDED;
+}
+
+/* ---------- 户型图与房间绘制 ---------- */
+function renderFloor(){
+  var fp=state.floorplan;
+  $('floorDrop').hidden=!!fp;
+  $('floorWrap').hidden=!fp; $('floorTools').hidden=!fp; $('floorHint').hidden=!fp;
+  var layer=$('roomLayer'); layer.innerHTML='';
+  if(!fp){$('floorImg').removeAttribute('src');return;}
+  $('floorImg').src=fp.dataUrl;
+  state.rooms.forEach(function(r){
+    var d=document.createElement('div');
+    d.className='room'+(r.id===selectedId?' sel':''); d.dataset.id=r.id;
+    d.style.left=(r.x*100)+'%'; d.style.top=(r.y*100)+'%';
+    d.style.width=(r.w*100)+'%'; d.style.height=(r.h*100)+'%';
+    d.style.background=rgba(r.color||'#2563eb',.16); d.style.borderColor=r.color||'#2563eb';
+    d.innerHTML='<span class="room-label">'+esc(r.name)+'</span><span class="room-h"></span>';
+    layer.appendChild(d);
+  });
+}
+function normPoint(e){
+  var b=$('floorWrap').getBoundingClientRect();
+  return {x:clamp((e.clientX-b.left)/b.width,0,1),y:clamp((e.clientY-b.top)/b.height,0,1)};
+}
+var drag=null,temp=null;
+$('floorWrap').addEventListener('pointerdown',function(e){
+  if(!state.floorplan||EMBEDDED)return;
+  var p=normPoint(e); var el=e.target.closest?e.target.closest('.room'):null;
+  if(tool==='draw'){
+    temp=document.createElement('div'); temp.className='temp-room'; $('roomLayer').appendChild(temp);
+    drag={type:'draw',p:p,el:temp};
+  }else if(el){
+    var r=roomById(el.dataset.id); if(!r)return;
+    selectedId=r.id; currentId=r.id; renderRoomList(); renderFloor(); updatePreview(); save();
+    var res=e.target.classList.contains('room-h');
+    drag={type:res?'resize':'move',p:p,orig:{x:r.x,y:r.y,w:r.w,h:r.h},id:r.id,res:res};
+  }
+  if(drag){try{$('floorWrap').setPointerCapture(e.pointerId);}catch(x){} e.preventDefault();}
+});
+$('floorWrap').addEventListener('pointermove',function(e){
+  if(!drag)return; var p=normPoint(e), d=drag;
+  if(d.type==='draw'){
+    var x=Math.min(p.x,d.p.x),y=Math.min(p.y,d.p.y),w=Math.abs(p.x-d.p.x),h=Math.abs(p.y-d.p.y);
+    d.el.style.left=(x*100)+'%'; d.el.style.top=(y*100)+'%'; d.el.style.width=(w*100)+'%'; d.el.style.height=(h*100)+'%';
+    d.rect={x:x,y:y,w:w,h:h};
+  }else{
+    var r=roomById(d.id); if(!r)return;
+    if(d.type==='move'){
+      r.x=clamp(d.orig.x+(p.x-d.p.x),0,1-d.orig.w); r.y=clamp(d.orig.y+(p.y-d.p.y),0,1-d.orig.h);
+    }else{
+      r.w=clamp(d.orig.w+(p.x-d.p.x),.04,1-d.orig.x); r.h=clamp(d.orig.h+(p.y-d.p.y),.04,1-d.orig.y);
+    }
+    var nodes=$('roomLayer').querySelectorAll('.room');
+    nodes.forEach(function(n){if(n.dataset.id===r.id){n.style.left=(r.x*100)+'%';n.style.top=(r.y*100)+'%';n.style.width=(r.w*100)+'%';n.style.height=(r.h*100)+'%';}});
+  }
+});
+$('floorWrap').addEventListener('pointerup',function(){
+  if(!drag)return;
+  if(drag.type==='draw'){
+    if(temp)temp.remove();
+    var q=drag.rect;
+    if(q&&q.w>.035&&q.h>.035){
+      var r={id:uid(),name:'空间'+(state.rooms.length+1),x:q.x,y:q.y,w:q.w,h:q.h,
+             color:PALETTE[state.rooms.length%PALETTE.length],pano:null};
+      state.rooms.push(r); selectedId=currentId=r.id; refreshLinks(); toast('已添加 '+r.name+'，请上传该空间的全景图');
+    }
+  }else{ save(); renderLinks(); }
+  drag=null; temp=null; renderAll();
+});
+function setTool(t){
+  tool=t;
+  $('toolDraw').classList.toggle('on',t==='draw'); $('toolSelect').classList.toggle('on',t==='select');
+  document.body.classList.toggle('tool-draw',t==='draw');
+}
+
+/* ---------- 房间列表 ---------- */
+function renderRoomList(){
+  var box=$('roomList'); box.innerHTML='';
+  var list=state.singleMode?state.rooms.slice(0,1):state.rooms;
+  if(!list.length){
+    box.innerHTML='<div class="hint" style="padding:8px 0">还没有空间。'+(state.floorplan?'在户型图上框出房间。':'可勾选「仅展示单图」直接上传一张图片。')+'</div>';
+    return;
+  }
+  list.forEach(function(r){
+    var row=document.createElement('div'); row.className='room-row'+(r.id===selectedId?' sel':'');
+    row.innerHTML='<span class="swatch" style="background:'+(r.color||'#2563eb')+'"></span>'+
+      '<input type="text" value="'+esc(r.name)+'" data-id="'+r.id+'" maxlength="16">'+
+      '<span class="badge '+(r.pano?'ok':'no')+'">'+(r.pano?'已配图':'待上传')+'</span>'+
+      '<button class="icon-btn" data-act="pick" data-id="'+r.id+'" title="选中">定位</button>'+
+      (state.singleMode?'':'<button class="icon-btn danger" data-act="del" data-id="'+r.id+'" title="删除">×</button>');
+    box.appendChild(row);
+  });
+  box.querySelectorAll('input[type=text]').forEach(function(inp){
+    inp.addEventListener('change',function(){var r=roomById(inp.dataset.id);if(r){r.name=inp.value.trim()||'未命名空间';renderAll();save();}});
+  });
+  box.querySelectorAll('button').forEach(function(b){
+    b.addEventListener('click',function(){
+      var r=roomById(b.dataset.id); if(!r)return;
+      if(b.dataset.act==='pick'){ selectedId=currentId=r.id; renderAll(); save(); }
+      if(b.dataset.act==='del'){
+        if(!confirm('删除「'+r.name+'」及其全景图？'))return;
+        state.rooms=state.rooms.filter(function(x){return x.id!==r.id;});
+        state.links=state.links.filter(function(l){return l.a!==r.id&&l.b!==r.id;});
+        if(currentId===r.id)currentId=state.rooms.length?state.rooms[0].id:null;
+        selectedId=currentId; renderAll(); save();
+      }
+    });
+  });
+}
+
+/* ---------- 连通关系 ---------- */
+function overlap(a1,a2,b1,b2){return Math.max(0,Math.min(a2,b2)-Math.max(a1,b1))/Math.max(.0001,Math.min(a2-a1,b2-b1));}
+function near(a,b,t){return Math.abs(a-b)<t;}
+function detectLinks(){
+  var out=[], T=.03, OV=.07, R=state.rooms;
+  for(var i=0;i<R.length;i++)for(var j=i+1;j<R.length;j++){
+    var a=R[i],b=R[j];
+    var vSide=(near(a.x+a.w,b.x,T)&&overlap(a.y,a.y+a.h,b.y,b.y+b.h)>OV)||
+              (near(b.x+b.w,a.x,T)&&overlap(a.y,a.y+a.h,b.y,b.y+b.h)>OV);
+    var hSide=(near(a.y+a.h,b.y,T)&&overlap(a.x,a.x+a.w,b.x,b.x+b.w)>OV)||
+              (near(b.y+b.h,a.y,T)&&overlap(a.x,a.x+a.w,b.x,b.x+b.w)>OV);
+    if(vSide||hSide)out.push({a:a.id,b:b.id,enabled:true,auto:true});
+  }
+  return out;
+}
+function refreshLinks(){
+  var auto=detectLinks();
+  var disabled={},manual=[];
+  state.links.forEach(function(l){ var k=linkKey(l.a,l.b); if(!l.enabled)disabled[k]=1; if(l.manual)manual.push(l); });
+  state.links=auto.map(function(l){l.enabled=!disabled[linkKey(l.a,l.b)];return l;});
+  manual.forEach(function(l){ if(!state.links.some(function(x){return linkKey(x.a,x.b)===linkKey(l.a,l.b);}))state.links.push(l); });
+}
+function renderLinks(){
+  var box=$('linkList'); box.innerHTML='';
+  if(!state.rooms.length){box.innerHTML='<div class="hint">先创建空间后有连通关系</div>';}
+  var a=$('linkA'),b=$('linkB'),oldA=a.value,oldB=b.value;
+  var opts='<option value="">— 选择空间 —</option>'+state.rooms.map(function(r){return '<option value="'+r.id+'">'+esc(r.name)+'</option>';}).join('');
+  a.innerHTML=opts;b.innerHTML=opts; if(oldA)a.value=oldA; if(oldB)b.value=oldB;
+  if(!state.links.length){box.innerHTML='<div class="hint">暂无相邻空间，可手动添加连接</div>';}
+  state.links.forEach(function(l,idx){
+    var A=roomById(l.a),B=roomById(l.b); if(!A||!B)return;
+    var row=document.createElement('div'); row.className='link-row';
+    row.innerHTML='<label title="关闭则不显示切换按钮"><input type="checkbox" '+(l.enabled?'checked':'')+'></label>'+
+      '<span>'+esc(A.name)+'</span><span class="arrow">↔</span><span class="grow">'+esc(B.name)+'</span>'+
+      (l.manual?'<span style="font-size:11px;color:#9ca3af">手动</span><button class="icon-btn danger" title="删除">×</button>':'<span style="font-size:11px;color:#9ca3af">自动</span>');
+    row.querySelector('input').addEventListener('change',function(e){l.enabled=e.target.checked;renderNav();save();});
+    var del=row.querySelector('button'); if(del)del.addEventListener('click',function(){state.links.splice(idx,1);renderLinks();renderNav();save();});
+    box.appendChild(row);
+  });
+}
+function renderNav(){
+  var bar=$('navBar'); bar.innerHTML='';
+  if(state.singleMode)return;
+  var cur=roomById(currentId); if(!cur)return;
+  state.links.filter(function(l){return l.enabled&&(l.a===currentId||l.b===currentId);}).forEach(function(l){
+    var other=roomById(l.a===currentId?l.b:l.a); if(!other||!other.pano)return;
+    var dx=(other.x+other.w/2)-(cur.x+cur.w/2), dy=(other.y+other.h/2)-(cur.y+cur.h/2);
+    var arw=Math.abs(dx)>Math.abs(dy)?(dx>0?'→':'←'):(dy>0?'↓':'↑');
+    var btn=document.createElement('button');
+    btn.innerHTML='<span class="arw">'+arw+'</span>'+esc(other.name);
+    btn.addEventListener('click',function(){switchRoom(other.id);});
+    bar.appendChild(btn);
+  });
+}
+function renderMiniMap(){
+  var box=$('miniMap'); box.innerHTML='';
+  if(!state.floorplan)return;
+  box.innerHTML='<img src="'+state.floorplan.dataUrl+'" alt="户型图">';
+  state.rooms.forEach(function(r){
+    var d=document.createElement('div');
+    d.className='mini-room'+(r.id===currentId?' cur':'');
+    d.style.left=(r.x*100)+'%'; d.style.top=(r.y*100)+'%'; d.style.width=(r.w*100)+'%'; d.style.height=(r.h*100)+'%';
+    d.style.borderColor=r.color||'#2563eb';
+    d.innerHTML='<span>'+esc(r.name)+'</span>';
+    d.addEventListener('click',function(){switchRoom(r.id);});
+    box.appendChild(d);
+  });
+}
+function switchRoom(id){
+  if(id===currentId||!roomById(id))return;
+  $('fade').classList.add('on');
+  setTimeout(function(){ currentId=id; updateView(); renderRoomList(); renderFloor(); save(); $('fade').classList.remove('on'); },170);
+}
+
+/* ---------- 上传 ---------- */
+function wantPano(id){ pendingRoomId=id||selectedId||state.rooms[0]&&state.rooms[0].id; $('filePano').click(); }
+function ensureSingleRoom(){
+  if(!state.rooms.length)state.rooms.push({id:uid(),name:'全景图',x:0,y:0,w:1,h:1,color:PALETTE[0],pano:null});
+  selectedId=currentId=state.rooms[0].id;
+}
+$('fileFloor').addEventListener('change',function(e){
+  var f=e.target.files[0]; if(!f)return;
+  compress(f,2200,2200,.9).then(function(im){
+    state.floorplan=im; refreshLinks(); renderAll(); save(); toast('户型图已载入，开始框选空间');
+  }).catch(function(err){toast(err.message);});
+  e.target.value='';
+});
+$('filePano').addEventListener('change',function(e){
+  var f=e.target.files[0]; if(!f)return;
+  if(state.singleMode)ensureSingleRoom();
+  var id=pendingRoomId||selectedId||state.rooms[0]&&state.rooms[0].id;
+  if(!id){toast('请先创建一个空间');e.target.value='';return;}
+  compress(f,4096,4096,.9).then(function(im){
+    var r=roomById(id); if(!r)return; r.pano=im;
+    renderAll(); save(); toast('「'+r.name+'」的全景图已就位');
+  }).catch(function(err){toast(err.message);});
+  e.target.value='';
+});
+$('fileBatch').addEventListener('change',function(e){
+  var files=Array.prototype.slice.call(e.target.files); if(!files.length)return;
+  var targets=state.rooms.filter(function(r){return state.singleMode?r===state.rooms[0]:true;});
+  if(!targets.length){toast('请先框出空间');e.target.value='';return;}
+  var i=0;
+  (function next(){
+    if(i>=files.length){renderAll();save();toast('已按顺序匹配 '+Math.min(files.length,targets.length)+' 张全景图');return;}
+    var r=targets[i<targets.length?i:targets.length-1], f=files[i++];
+    compress(f,4096,4096,.9).then(function(im){r.pano=im;}).catch(function(){})
+      .then(function(){ renderRoomList(); next(); });
+  })();
+  e.target.value='';
+});
+$('fileJson').addEventListener('change',function(e){
+  var f=e.target.files[0]; if(!f)return;
+  var rd=new FileReader();
+  rd.onload=function(){
+    try{
+      var d=JSON.parse(rd.result); state=Object.assign(defaults(),d);
+      currentId=state.startRoomId||(state.rooms[0]&&state.rooms[0].id); selectedId=currentId;
+      renderAll(); save(); toast('项目已导入');
+    }catch(err){toast('项目文件解析失败');}
+  };
+  rd.readAsText(f); e.target.value='';
+});
+
+/* 拖放 */
+function bindDrop(el,inputId,onDrop){
+  el.addEventListener('dragover',function(e){e.preventDefault();el.classList.add('drop-active');});
+  el.addEventListener('dragleave',function(){el.classList.remove('drop-active');});
+  el.addEventListener('drop',function(e){
+    e.preventDefault(); el.classList.remove('drop-active');
+    var f=e.dataTransfer.files[0]; if(!f)return;
+    var dt=new DataTransfer(); dt.items.add(f); $(inputId).files=dt.files;
+    $(inputId).dispatchEvent(new Event('change'));
+  });
+}
+bindDrop($('floorDrop'),'fileFloor');
+bindDrop($('editStage'),'filePano');
+
+/* ---------- 全局渲染 ---------- */
+function renderAll(){
+  refreshLinks();
+  $('projTitle').value=state.title||'全景看房';
+  $('projection').value=state.projection||'pano';
+  $('chkSingle').checked=!!state.singleMode;
+  $('floorCard').hidden=!!state.singleMode; $('linkCard').hidden=!!state.singleMode;
+  renderFloor(); renderRoomList(); renderLinks(); updatePreview(); updateView();
+}
+function setMode(m){
+  document.body.classList.toggle('mode-edit',m==='edit');
+  document.body.classList.toggle('mode-view',m==='view');
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('active',t.dataset.mode===m);});
+  if(m==='view'){ currentId=currentId||state.rooms[0]&&state.rooms[0].id; renderNav();renderMiniMap();updateView(); }
+}
+
+/* ---------- 事件绑定 ---------- */
+$('btnImport').addEventListener('click',function(){ $('fileJson').click(); });
+$('btnExportJson').addEventListener('click',function(){
+  state.startRoomId=currentId;
+  download(safeName(state.title)+'.json',JSON.stringify(state,null,2),'application/json;charset=utf-8');
+  toast('项目文件已导出');
+});
+$('btnExportHtml').addEventListener('click',function(){
+  state.startRoomId=currentId;
+  var payload=JSON.stringify(state).replace(/</g,'\\u003c');
+  var html='<!doctype html>\n'+document.documentElement.outerHTML;
+  html=html.replace(/<script id="embedded-tour"[^>]*>[\s\S]*?<\/script>\s*/g,'');
+  var marker='<script id="app">';
+  if(html.indexOf(marker)<0){toast('导出失败：找不到应用脚本');return;}
+  html=html.replace(marker,'<script id="embedded-tour" type="application/json">'+payload+'</'+'script>\n'+marker);
+  download(safeName(state.title)+'-全景游览.html',html,'text/html;charset=utf-8');
+  toast('独立网页已导出，双击即可打开');
+});
+$('btnHelp').addEventListener('click',function(){$('helpModal').hidden=false;});
+$('btnCloseHelp').addEventListener('click',function(){$('helpModal').hidden=true;});
+$('helpModal').addEventListener('click',function(e){if(e.target===$('helpModal'))$('helpModal').hidden=true;});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')$('helpModal').hidden=true;});
+document.querySelectorAll('.tab').forEach(function(t){t.addEventListener('click',function(){setMode(t.dataset.mode);});});
+$('btnBackEdit').addEventListener('click',function(){setMode('edit');});
+$('toolDraw').addEventListener('click',function(){setTool('draw');});
+$('toolSelect').addEventListener('click',function(){setTool('select');});
+$('btnUndoRoom').addEventListener('click',function(){
+  if(!state.rooms.length)return; state.rooms.pop(); refreshLinks();
+  selectedId=currentId=state.rooms.length?state.rooms[state.rooms.length-1].id:null;
+  renderAll(); save();
+});
+$('btnUploadPano').addEventListener('click',function(){wantPano();});
+$('btnBatchPano').addEventListener('click',function(){$('fileBatch').click();});
+$('floorDrop').addEventListener('click',function(){$('fileFloor').click();});
+$('editStage').addEventListener('click',function(e){if(e.target===$('editStage')||e.target.classList.contains('stage-msg'))wantPano();});
+$('projection').addEventListener('change',function(){state.projection=this.value;updatePreview();updateView();save();});
+$('chkSingle').addEventListener('change',function(){
+  state.singleMode=this.checked;
+  if(state.singleMode)ensureSingleRoom();
+  if(currentId!==state.rooms[0]&&state.singleMode)currentId=state.rooms[0].id;
+  renderAll(); save();
+});
+$('projTitle').addEventListener('input',function(){state.title=this.value;save();});
+$('btnResetView').addEventListener('click',function(){editViewer.reset();});
+function fullscreen(el){ if(document.fullscreenElement)document.exitFullscreen(); else if(el.requestFullscreen)el.requestFullscreen(); }
+$('btnPreviewFull').addEventListener('click',function(){fullscreen($('editStage'));});
+$('btnViewFull').addEventListener('click',function(){fullscreen(document.documentElement);});
+$('btnToggleMap').addEventListener('click',function(){ $('miniWrap').hidden=!$('miniWrap').hidden; });
+$('btnCloseMap').addEventListener('click',function(){$('miniWrap').hidden=true;});
+$('btnAddLink').addEventListener('click',function(){
+  var a=$('linkA').value,b=$('linkB').value; if(!a||!b||a===b){toast('请选择两个不同的空间');return;}
+  if(state.links.some(function(l){return linkKey(l.a,l.b)===linkKey(a,b);})){toast('这两个空间已经连接');return;}
+  state.links.push({a:a,b:b,enabled:true,manual:true}); renderLinks();renderNav();save();
+});
+
+/* ---------- 启动 ---------- */
+renderAll();
+if(EMBEDDED){
+  document.body.classList.add('embedded');
+  setMode('view');
+  if(!state.title)state.title='全景看房';
+}else{
+  setMode('edit');
+}
+})();
+</script>
+</body>
+</html>
